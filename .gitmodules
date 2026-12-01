@@ -1,7 +1,7 @@
-[submodule "dpf"]
+[submodule "modules/dpf"]
 	path = modules/dpf
 	url = https://github.com/DISTRHO/DPF.git
-[submodule "rtneural"]
+[submodule "modules/rtneural"]
 	path = modules/rtneural
 	url = https://github.com/jatinchowdhury18/RTNeural.git
 [submodule "modules/FFTConvolver"]
@@ -10,12 +10,6 @@
 [submodule "modules/r8brain"]
 	path = modules/r8brain
 	url = https://github.com/avaneev/r8brain-free-src.git
-[submodule "modules/dpf"]
-	path = modules/dpf
-	url = https://github.com/DISTRHO/DPF.git
-[submodule "modules/rtneural"]
-	path = modules/rtneural
-	url = https://github.com/jatinchowdhury18/RTNeural.git
 [submodule "modules/dr_libs"]
 	path = modules/dr_libs
 	url = https://github.com/mackron/dr_libs.git
