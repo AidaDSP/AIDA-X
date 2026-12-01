@@ -15,6 +15,7 @@
 #include "extra/Sleep.hpp"
 #include "extra/ValueSmoother.hpp"
 
+#include <algorithm>
 #include <atomic>
 #include <strstream>
 
@@ -133,6 +134,7 @@ struct DynamicModel {
     bool input_skip; /* Means the model has been trained with first input element skipped to the output */
     float input_gain;
     float output_gain;
+    int warmup_samples; /* Samples of silence to run after reset(), see model_warmup_samples() */
 };
 
 // --------------------------------------------------------------------------------------------------------------------
@@ -269,6 +271,21 @@ void applyModel(DynamicModel* model, float* const out, uint32_t numSamples,
         },
         model->variant
     );
+}
+
+// --------------------------------------------------------------------------------------------------------------------
+// Run silence through a freshly reset model, with the current knob values, so it starts from its settled state
+// instead of producing a start-up transient ("clicks"). The length depends on the model, see model_warmup_samples().
+
+static void prebufferModel(DynamicModel* model, LinearValueSmoother& param1, LinearValueSmoother& param2)
+{
+    float out[2048];
+
+    for (int remaining = model->warmup_samples; remaining > 0; remaining -= (int)ARRAY_SIZE(out))
+    {
+        std::fill(std::begin(out), std::end(out), 0.f);
+        applyModel(model, out, std::min(remaining, (int)ARRAY_SIZE(out)), param1, param2);
+    }
 }
 
 // --------------------------------------------------------------------------------------------------------------------
@@ -681,14 +698,15 @@ protected:
                 throw std::runtime_error ("Unable to identify a known model architecture!");
 
             std::visit (
-                [&model_json] (auto&& custom_model)
+                [&model_json, &newmodel] (auto&& custom_model)
                 {
                     using ModelType = std::decay_t<decltype (custom_model)>;
                     if constexpr (! std::is_same_v<ModelType, NullModel>)
                     {
-                        custom_model.parseJson (model_json, true);
+                        load_model (custom_model, model_json);
                         custom_model.reset();
                     }
+                    newmodel->warmup_samples = model_warmup_samples<ModelType> (model_json);
                 },
                 newmodel->variant);
         }
@@ -707,8 +725,7 @@ protected:
         newmodel->output_gain = output_gain;
 
         // Pre-buffer to avoid "clicks" during initialization
-        float out[2048] = {};
-        applyModel(newmodel.get(), out, ARRAY_SIZE(out), param1, param2);
+        prebufferModel(newmodel.get(), param1, param2);
 
         // swap active model
         DynamicModel* const oldmodel = model;
@@ -895,9 +912,6 @@ protected:
 
         if (model != nullptr)
         {
-            // Pre-buffer to avoid "clicks" during initialization
-            float out[2048] = {};
-
             activeModel.store(true);
 
             std::visit (
@@ -915,7 +929,8 @@ protected:
             param2.clearToTargetValue();
             paramFirstRun = true;
 
-            applyModel(model, out, ARRAY_SIZE(out), param1, param2);
+            // Pre-buffer to avoid "clicks" during initialization
+            prebufferModel(model, param1, param2);
 
             activeModel.store(false);
         }
