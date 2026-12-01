@@ -595,7 +595,7 @@ protected:
             break;
         case kButtonLoadModel:
             fileLoaderMode = kFileLoaderModel;
-            requestStateFile("json", lastDirModel, "Open AidaDSP model json");
+            requestStateFile("json", lastDirModel, "Open AIDA-X model (.aidax)");
             break;
         case kButtonLoadCabinet:
             fileLoaderMode = kFileLoaderImpulse;
