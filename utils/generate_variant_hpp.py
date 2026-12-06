@@ -1,45 +1,55 @@
 #!/usr/bin/env python3
 
 max_input_size = 3
-layer_types = ('GRU', 'LSTM')
 input_sizes = tuple(range(1, max_input_size + 1))
-hidden_sizes = (8, 12, 16, 20, 24, 32, 40, 64, 80)
+recurrent_configs = [
+    (('GRU', 'LSTM'), (8, 12, 16, 20, 24, 32, 40, 64, 80), 1),
+    (('GRU', 'LSTM'), (8, 12, 16), 2),
+    (('GRU', 'LSTM'), (8, 12, 16), 3),
+]
 
 model_variant_using_declarations = []
 model_variant_types = []
 model_type_checkers = []
 
-def add_model(input_size, layer_type, hidden_size, model_type):
-    model_type_alias = f'ModelType_{layer_type}_{hidden_size}_{input_size}'
+def add_model(input_size, layer_type, hidden_size, num_layers, model_type):
+    if num_layers == 1:
+        model_type_alias = f'ModelType_{layer_type}_{hidden_size}_{input_size}'
+    else:
+        model_type_alias = f'ModelType_{layer_type}_{hidden_size}x{num_layers}_{input_size}'
     model_variant_using_declarations.append(f'using {model_type_alias} = {model_type};\n')
     model_variant_types.append(model_type_alias)
+
+    checks = [f'json_layers.size() == {num_layers + 1}']
+    for l in range(num_layers):
+        checks.append(f'json_layers.at ({l}).at ("type").get<std::string>() == "{layer_type.lower()}"')
+        checks.append(f'json_layers.at ({l}).at ("shape").back().get<int>() == {hidden_size}')
+    checks.append(f'model_json.at ("in_shape").back().get<int>() == {input_size}')
+    cond = ' && '.join(checks)
+
     model_type_checkers.append(f'''inline bool is_model_type_{model_type_alias} (const nlohmann::json& model_json) {{
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "{layer_type.lower()}";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == {hidden_size};
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == {input_size};
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return {cond};
 }}\n\n''')
 
-for layer_type in layer_types:
-    for hidden_size in hidden_sizes:
-        for input_size in input_sizes:
-            print(f'Setting up Model: {layer_type} w/ RNN dims {input_size} / {hidden_size}, w/ I/O dims {input_size} / 1')
+for layer_types, hidden_sizes, num_layers in recurrent_configs:
+    for layer_type in layer_types:
+        for hidden_size in hidden_sizes:
+            for input_size in input_sizes:
+                print(f'Setting up Model: {layer_type} w/ RNN dims {input_size} / {hidden_size} x {num_layers}, w/ I/O dims {input_size} / 1')
 
-            if layer_type == 'GRU':
-                rnn_layer_type = f'RTNeural::GRULayerT<float, {input_size}, {hidden_size}>'
-            elif layer_type == 'LSTM':
-                rnn_layer_type = f'RTNeural::LSTMLayerT<float, {input_size}, {hidden_size}>'
+                layers = []
+                for l in range(num_layers):
+                    in_dim = input_size if l == 0 else hidden_size
+                    layers.append(f'RTNeural::{layer_type}LayerT<float, {in_dim}, {hidden_size}>')
 
-            dense_layer_type = f'RTNeural::DenseT<float, {hidden_size}, 1>'
+                layers.append(f'RTNeural::DenseT<float, {hidden_size}, 1>')
+                layers_str = ', '.join(layers)
 
-            model_type = f'RTNeural::ModelT<float, {input_size}, 1, {rnn_layer_type}, {dense_layer_type}>'
-            add_model(input_size, layer_type, hidden_size, model_type)
+                model_type = f'RTNeural::ModelT<float, {input_size}, 1, {layers_str}>'
+                add_model(input_size, layer_type, hidden_size, num_layers, model_type)
 
-wavenet_topologies = ('A1', 'A2')
+wavenet_topologies = ('A1', 'A2', 'A2Nano')
 
 import os, sys
 # Output goes to src/model_variant.hpp of this repository unless a path is given.
@@ -77,6 +87,11 @@ template <int N>
 using WaveNetA2 = WaveNetShim<RTNeural::wavenet::WaveNetModelT<float, N,
     RTNeural::wavenet::WaveNetLayerArrayT<float, N, N, 1, 8, WaveNetKernelsA2, WaveNetDilationsA2, 16, 1, true,
                                           RTNeural::DefaultMathsProvider, RTNeural::PReLUActivationT<float, 8>>>>;
+
+template <int N>
+using WaveNetA2Nano = WaveNetShim<RTNeural::wavenet::WaveNetModelT<float, N,
+    RTNeural::wavenet::WaveNetLayerArrayT<float, N, N, 1, 3, WaveNetKernelsA2, WaveNetDilationsA2, 16, 1, true,
+                                          RTNeural::DefaultMathsProvider, RTNeural::PReLUActivationT<float, 3>>>>;
 
 template <typename Model, typename = void>
 struct is_wavenet_model : std::false_type {};

@@ -35,6 +35,11 @@ using WaveNetA2 = WaveNetShim<RTNeural::wavenet::WaveNetModelT<float, N,
     RTNeural::wavenet::WaveNetLayerArrayT<float, N, N, 1, 8, WaveNetKernelsA2, WaveNetDilationsA2, 16, 1, true,
                                           RTNeural::DefaultMathsProvider, RTNeural::PReLUActivationT<float, 8>>>>;
 
+template <int N>
+using WaveNetA2Nano = WaveNetShim<RTNeural::wavenet::WaveNetModelT<float, N,
+    RTNeural::wavenet::WaveNetLayerArrayT<float, N, N, 1, 3, WaveNetKernelsA2, WaveNetDilationsA2, 16, 1, true,
+                                          RTNeural::DefaultMathsProvider, RTNeural::PReLUActivationT<float, 3>>>>;
+
 template <typename Model, typename = void>
 struct is_wavenet_model : std::false_type {};
 template <typename Model>
@@ -95,606 +100,501 @@ using ModelType_LSTM_64_3 = RTNeural::ModelT<float, 3, 1, RTNeural::LSTMLayerT<f
 using ModelType_LSTM_80_1 = RTNeural::ModelT<float, 1, 1, RTNeural::LSTMLayerT<float, 1, 80>, RTNeural::DenseT<float, 80, 1>>;
 using ModelType_LSTM_80_2 = RTNeural::ModelT<float, 2, 1, RTNeural::LSTMLayerT<float, 2, 80>, RTNeural::DenseT<float, 80, 1>>;
 using ModelType_LSTM_80_3 = RTNeural::ModelT<float, 3, 1, RTNeural::LSTMLayerT<float, 3, 80>, RTNeural::DenseT<float, 80, 1>>;
+using ModelType_GRU_8x2_1 = RTNeural::ModelT<float, 1, 1, RTNeural::GRULayerT<float, 1, 8>, RTNeural::GRULayerT<float, 8, 8>, RTNeural::DenseT<float, 8, 1>>;
+using ModelType_GRU_8x2_2 = RTNeural::ModelT<float, 2, 1, RTNeural::GRULayerT<float, 2, 8>, RTNeural::GRULayerT<float, 8, 8>, RTNeural::DenseT<float, 8, 1>>;
+using ModelType_GRU_8x2_3 = RTNeural::ModelT<float, 3, 1, RTNeural::GRULayerT<float, 3, 8>, RTNeural::GRULayerT<float, 8, 8>, RTNeural::DenseT<float, 8, 1>>;
+using ModelType_GRU_12x2_1 = RTNeural::ModelT<float, 1, 1, RTNeural::GRULayerT<float, 1, 12>, RTNeural::GRULayerT<float, 12, 12>, RTNeural::DenseT<float, 12, 1>>;
+using ModelType_GRU_12x2_2 = RTNeural::ModelT<float, 2, 1, RTNeural::GRULayerT<float, 2, 12>, RTNeural::GRULayerT<float, 12, 12>, RTNeural::DenseT<float, 12, 1>>;
+using ModelType_GRU_12x2_3 = RTNeural::ModelT<float, 3, 1, RTNeural::GRULayerT<float, 3, 12>, RTNeural::GRULayerT<float, 12, 12>, RTNeural::DenseT<float, 12, 1>>;
+using ModelType_GRU_16x2_1 = RTNeural::ModelT<float, 1, 1, RTNeural::GRULayerT<float, 1, 16>, RTNeural::GRULayerT<float, 16, 16>, RTNeural::DenseT<float, 16, 1>>;
+using ModelType_GRU_16x2_2 = RTNeural::ModelT<float, 2, 1, RTNeural::GRULayerT<float, 2, 16>, RTNeural::GRULayerT<float, 16, 16>, RTNeural::DenseT<float, 16, 1>>;
+using ModelType_GRU_16x2_3 = RTNeural::ModelT<float, 3, 1, RTNeural::GRULayerT<float, 3, 16>, RTNeural::GRULayerT<float, 16, 16>, RTNeural::DenseT<float, 16, 1>>;
+using ModelType_LSTM_8x2_1 = RTNeural::ModelT<float, 1, 1, RTNeural::LSTMLayerT<float, 1, 8>, RTNeural::LSTMLayerT<float, 8, 8>, RTNeural::DenseT<float, 8, 1>>;
+using ModelType_LSTM_8x2_2 = RTNeural::ModelT<float, 2, 1, RTNeural::LSTMLayerT<float, 2, 8>, RTNeural::LSTMLayerT<float, 8, 8>, RTNeural::DenseT<float, 8, 1>>;
+using ModelType_LSTM_8x2_3 = RTNeural::ModelT<float, 3, 1, RTNeural::LSTMLayerT<float, 3, 8>, RTNeural::LSTMLayerT<float, 8, 8>, RTNeural::DenseT<float, 8, 1>>;
+using ModelType_LSTM_12x2_1 = RTNeural::ModelT<float, 1, 1, RTNeural::LSTMLayerT<float, 1, 12>, RTNeural::LSTMLayerT<float, 12, 12>, RTNeural::DenseT<float, 12, 1>>;
+using ModelType_LSTM_12x2_2 = RTNeural::ModelT<float, 2, 1, RTNeural::LSTMLayerT<float, 2, 12>, RTNeural::LSTMLayerT<float, 12, 12>, RTNeural::DenseT<float, 12, 1>>;
+using ModelType_LSTM_12x2_3 = RTNeural::ModelT<float, 3, 1, RTNeural::LSTMLayerT<float, 3, 12>, RTNeural::LSTMLayerT<float, 12, 12>, RTNeural::DenseT<float, 12, 1>>;
+using ModelType_LSTM_16x2_1 = RTNeural::ModelT<float, 1, 1, RTNeural::LSTMLayerT<float, 1, 16>, RTNeural::LSTMLayerT<float, 16, 16>, RTNeural::DenseT<float, 16, 1>>;
+using ModelType_LSTM_16x2_2 = RTNeural::ModelT<float, 2, 1, RTNeural::LSTMLayerT<float, 2, 16>, RTNeural::LSTMLayerT<float, 16, 16>, RTNeural::DenseT<float, 16, 1>>;
+using ModelType_LSTM_16x2_3 = RTNeural::ModelT<float, 3, 1, RTNeural::LSTMLayerT<float, 3, 16>, RTNeural::LSTMLayerT<float, 16, 16>, RTNeural::DenseT<float, 16, 1>>;
+using ModelType_GRU_8x3_1 = RTNeural::ModelT<float, 1, 1, RTNeural::GRULayerT<float, 1, 8>, RTNeural::GRULayerT<float, 8, 8>, RTNeural::GRULayerT<float, 8, 8>, RTNeural::DenseT<float, 8, 1>>;
+using ModelType_GRU_8x3_2 = RTNeural::ModelT<float, 2, 1, RTNeural::GRULayerT<float, 2, 8>, RTNeural::GRULayerT<float, 8, 8>, RTNeural::GRULayerT<float, 8, 8>, RTNeural::DenseT<float, 8, 1>>;
+using ModelType_GRU_8x3_3 = RTNeural::ModelT<float, 3, 1, RTNeural::GRULayerT<float, 3, 8>, RTNeural::GRULayerT<float, 8, 8>, RTNeural::GRULayerT<float, 8, 8>, RTNeural::DenseT<float, 8, 1>>;
+using ModelType_GRU_12x3_1 = RTNeural::ModelT<float, 1, 1, RTNeural::GRULayerT<float, 1, 12>, RTNeural::GRULayerT<float, 12, 12>, RTNeural::GRULayerT<float, 12, 12>, RTNeural::DenseT<float, 12, 1>>;
+using ModelType_GRU_12x3_2 = RTNeural::ModelT<float, 2, 1, RTNeural::GRULayerT<float, 2, 12>, RTNeural::GRULayerT<float, 12, 12>, RTNeural::GRULayerT<float, 12, 12>, RTNeural::DenseT<float, 12, 1>>;
+using ModelType_GRU_12x3_3 = RTNeural::ModelT<float, 3, 1, RTNeural::GRULayerT<float, 3, 12>, RTNeural::GRULayerT<float, 12, 12>, RTNeural::GRULayerT<float, 12, 12>, RTNeural::DenseT<float, 12, 1>>;
+using ModelType_GRU_16x3_1 = RTNeural::ModelT<float, 1, 1, RTNeural::GRULayerT<float, 1, 16>, RTNeural::GRULayerT<float, 16, 16>, RTNeural::GRULayerT<float, 16, 16>, RTNeural::DenseT<float, 16, 1>>;
+using ModelType_GRU_16x3_2 = RTNeural::ModelT<float, 2, 1, RTNeural::GRULayerT<float, 2, 16>, RTNeural::GRULayerT<float, 16, 16>, RTNeural::GRULayerT<float, 16, 16>, RTNeural::DenseT<float, 16, 1>>;
+using ModelType_GRU_16x3_3 = RTNeural::ModelT<float, 3, 1, RTNeural::GRULayerT<float, 3, 16>, RTNeural::GRULayerT<float, 16, 16>, RTNeural::GRULayerT<float, 16, 16>, RTNeural::DenseT<float, 16, 1>>;
+using ModelType_LSTM_8x3_1 = RTNeural::ModelT<float, 1, 1, RTNeural::LSTMLayerT<float, 1, 8>, RTNeural::LSTMLayerT<float, 8, 8>, RTNeural::LSTMLayerT<float, 8, 8>, RTNeural::DenseT<float, 8, 1>>;
+using ModelType_LSTM_8x3_2 = RTNeural::ModelT<float, 2, 1, RTNeural::LSTMLayerT<float, 2, 8>, RTNeural::LSTMLayerT<float, 8, 8>, RTNeural::LSTMLayerT<float, 8, 8>, RTNeural::DenseT<float, 8, 1>>;
+using ModelType_LSTM_8x3_3 = RTNeural::ModelT<float, 3, 1, RTNeural::LSTMLayerT<float, 3, 8>, RTNeural::LSTMLayerT<float, 8, 8>, RTNeural::LSTMLayerT<float, 8, 8>, RTNeural::DenseT<float, 8, 1>>;
+using ModelType_LSTM_12x3_1 = RTNeural::ModelT<float, 1, 1, RTNeural::LSTMLayerT<float, 1, 12>, RTNeural::LSTMLayerT<float, 12, 12>, RTNeural::LSTMLayerT<float, 12, 12>, RTNeural::DenseT<float, 12, 1>>;
+using ModelType_LSTM_12x3_2 = RTNeural::ModelT<float, 2, 1, RTNeural::LSTMLayerT<float, 2, 12>, RTNeural::LSTMLayerT<float, 12, 12>, RTNeural::LSTMLayerT<float, 12, 12>, RTNeural::DenseT<float, 12, 1>>;
+using ModelType_LSTM_12x3_3 = RTNeural::ModelT<float, 3, 1, RTNeural::LSTMLayerT<float, 3, 12>, RTNeural::LSTMLayerT<float, 12, 12>, RTNeural::LSTMLayerT<float, 12, 12>, RTNeural::DenseT<float, 12, 1>>;
+using ModelType_LSTM_16x3_1 = RTNeural::ModelT<float, 1, 1, RTNeural::LSTMLayerT<float, 1, 16>, RTNeural::LSTMLayerT<float, 16, 16>, RTNeural::LSTMLayerT<float, 16, 16>, RTNeural::DenseT<float, 16, 1>>;
+using ModelType_LSTM_16x3_2 = RTNeural::ModelT<float, 2, 1, RTNeural::LSTMLayerT<float, 2, 16>, RTNeural::LSTMLayerT<float, 16, 16>, RTNeural::LSTMLayerT<float, 16, 16>, RTNeural::DenseT<float, 16, 1>>;
+using ModelType_LSTM_16x3_3 = RTNeural::ModelT<float, 3, 1, RTNeural::LSTMLayerT<float, 3, 16>, RTNeural::LSTMLayerT<float, 16, 16>, RTNeural::LSTMLayerT<float, 16, 16>, RTNeural::DenseT<float, 16, 1>>;
 using ModelType_WaveNet_A1_1 = WaveNetA1<1>;
 using ModelType_WaveNet_A2_1 = WaveNetA2<1>;
+using ModelType_WaveNet_A2Nano_1 = WaveNetA2Nano<1>;
 using ModelType_WaveNet_A1_2 = WaveNetA1<2>;
 using ModelType_WaveNet_A2_2 = WaveNetA2<2>;
+using ModelType_WaveNet_A2Nano_2 = WaveNetA2Nano<2>;
 using ModelType_WaveNet_A1_3 = WaveNetA1<3>;
 using ModelType_WaveNet_A2_3 = WaveNetA2<3>;
-using ModelVariantType = std::variant<NullModel,ModelType_GRU_8_1,ModelType_GRU_8_2,ModelType_GRU_8_3,ModelType_GRU_12_1,ModelType_GRU_12_2,ModelType_GRU_12_3,ModelType_GRU_16_1,ModelType_GRU_16_2,ModelType_GRU_16_3,ModelType_GRU_20_1,ModelType_GRU_20_2,ModelType_GRU_20_3,ModelType_GRU_24_1,ModelType_GRU_24_2,ModelType_GRU_24_3,ModelType_GRU_32_1,ModelType_GRU_32_2,ModelType_GRU_32_3,ModelType_GRU_40_1,ModelType_GRU_40_2,ModelType_GRU_40_3,ModelType_GRU_64_1,ModelType_GRU_64_2,ModelType_GRU_64_3,ModelType_GRU_80_1,ModelType_GRU_80_2,ModelType_GRU_80_3,ModelType_LSTM_8_1,ModelType_LSTM_8_2,ModelType_LSTM_8_3,ModelType_LSTM_12_1,ModelType_LSTM_12_2,ModelType_LSTM_12_3,ModelType_LSTM_16_1,ModelType_LSTM_16_2,ModelType_LSTM_16_3,ModelType_LSTM_20_1,ModelType_LSTM_20_2,ModelType_LSTM_20_3,ModelType_LSTM_24_1,ModelType_LSTM_24_2,ModelType_LSTM_24_3,ModelType_LSTM_32_1,ModelType_LSTM_32_2,ModelType_LSTM_32_3,ModelType_LSTM_40_1,ModelType_LSTM_40_2,ModelType_LSTM_40_3,ModelType_LSTM_64_1,ModelType_LSTM_64_2,ModelType_LSTM_64_3,ModelType_LSTM_80_1,ModelType_LSTM_80_2,ModelType_LSTM_80_3,ModelType_WaveNet_A1_1,ModelType_WaveNet_A2_1,ModelType_WaveNet_A1_2,ModelType_WaveNet_A2_2,ModelType_WaveNet_A1_3,ModelType_WaveNet_A2_3>;
+using ModelType_WaveNet_A2Nano_3 = WaveNetA2Nano<3>;
+using ModelVariantType = std::variant<NullModel,ModelType_GRU_8_1,ModelType_GRU_8_2,ModelType_GRU_8_3,ModelType_GRU_12_1,ModelType_GRU_12_2,ModelType_GRU_12_3,ModelType_GRU_16_1,ModelType_GRU_16_2,ModelType_GRU_16_3,ModelType_GRU_20_1,ModelType_GRU_20_2,ModelType_GRU_20_3,ModelType_GRU_24_1,ModelType_GRU_24_2,ModelType_GRU_24_3,ModelType_GRU_32_1,ModelType_GRU_32_2,ModelType_GRU_32_3,ModelType_GRU_40_1,ModelType_GRU_40_2,ModelType_GRU_40_3,ModelType_GRU_64_1,ModelType_GRU_64_2,ModelType_GRU_64_3,ModelType_GRU_80_1,ModelType_GRU_80_2,ModelType_GRU_80_3,ModelType_LSTM_8_1,ModelType_LSTM_8_2,ModelType_LSTM_8_3,ModelType_LSTM_12_1,ModelType_LSTM_12_2,ModelType_LSTM_12_3,ModelType_LSTM_16_1,ModelType_LSTM_16_2,ModelType_LSTM_16_3,ModelType_LSTM_20_1,ModelType_LSTM_20_2,ModelType_LSTM_20_3,ModelType_LSTM_24_1,ModelType_LSTM_24_2,ModelType_LSTM_24_3,ModelType_LSTM_32_1,ModelType_LSTM_32_2,ModelType_LSTM_32_3,ModelType_LSTM_40_1,ModelType_LSTM_40_2,ModelType_LSTM_40_3,ModelType_LSTM_64_1,ModelType_LSTM_64_2,ModelType_LSTM_64_3,ModelType_LSTM_80_1,ModelType_LSTM_80_2,ModelType_LSTM_80_3,ModelType_GRU_8x2_1,ModelType_GRU_8x2_2,ModelType_GRU_8x2_3,ModelType_GRU_12x2_1,ModelType_GRU_12x2_2,ModelType_GRU_12x2_3,ModelType_GRU_16x2_1,ModelType_GRU_16x2_2,ModelType_GRU_16x2_3,ModelType_LSTM_8x2_1,ModelType_LSTM_8x2_2,ModelType_LSTM_8x2_3,ModelType_LSTM_12x2_1,ModelType_LSTM_12x2_2,ModelType_LSTM_12x2_3,ModelType_LSTM_16x2_1,ModelType_LSTM_16x2_2,ModelType_LSTM_16x2_3,ModelType_GRU_8x3_1,ModelType_GRU_8x3_2,ModelType_GRU_8x3_3,ModelType_GRU_12x3_1,ModelType_GRU_12x3_2,ModelType_GRU_12x3_3,ModelType_GRU_16x3_1,ModelType_GRU_16x3_2,ModelType_GRU_16x3_3,ModelType_LSTM_8x3_1,ModelType_LSTM_8x3_2,ModelType_LSTM_8x3_3,ModelType_LSTM_12x3_1,ModelType_LSTM_12x3_2,ModelType_LSTM_12x3_3,ModelType_LSTM_16x3_1,ModelType_LSTM_16x3_2,ModelType_LSTM_16x3_3,ModelType_WaveNet_A1_1,ModelType_WaveNet_A2_1,ModelType_WaveNet_A2Nano_1,ModelType_WaveNet_A1_2,ModelType_WaveNet_A2_2,ModelType_WaveNet_A2Nano_2,ModelType_WaveNet_A1_3,ModelType_WaveNet_A2_3,ModelType_WaveNet_A2Nano_3>;
 
 inline bool is_model_type_ModelType_GRU_8_1 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 8;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 1;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 8 && model_json.at ("in_shape").back().get<int>() == 1;
 }
 
 inline bool is_model_type_ModelType_GRU_8_2 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 8;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 2;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 8 && model_json.at ("in_shape").back().get<int>() == 2;
 }
 
 inline bool is_model_type_ModelType_GRU_8_3 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 8;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 3;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 8 && model_json.at ("in_shape").back().get<int>() == 3;
 }
 
 inline bool is_model_type_ModelType_GRU_12_1 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 12;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 1;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 12 && model_json.at ("in_shape").back().get<int>() == 1;
 }
 
 inline bool is_model_type_ModelType_GRU_12_2 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 12;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 2;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 12 && model_json.at ("in_shape").back().get<int>() == 2;
 }
 
 inline bool is_model_type_ModelType_GRU_12_3 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 12;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 3;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 12 && model_json.at ("in_shape").back().get<int>() == 3;
 }
 
 inline bool is_model_type_ModelType_GRU_16_1 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 16;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 1;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 16 && model_json.at ("in_shape").back().get<int>() == 1;
 }
 
 inline bool is_model_type_ModelType_GRU_16_2 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 16;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 2;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 16 && model_json.at ("in_shape").back().get<int>() == 2;
 }
 
 inline bool is_model_type_ModelType_GRU_16_3 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 16;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 3;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 16 && model_json.at ("in_shape").back().get<int>() == 3;
 }
 
 inline bool is_model_type_ModelType_GRU_20_1 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 20;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 1;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 20 && model_json.at ("in_shape").back().get<int>() == 1;
 }
 
 inline bool is_model_type_ModelType_GRU_20_2 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 20;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 2;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 20 && model_json.at ("in_shape").back().get<int>() == 2;
 }
 
 inline bool is_model_type_ModelType_GRU_20_3 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 20;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 3;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 20 && model_json.at ("in_shape").back().get<int>() == 3;
 }
 
 inline bool is_model_type_ModelType_GRU_24_1 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 24;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 1;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 24 && model_json.at ("in_shape").back().get<int>() == 1;
 }
 
 inline bool is_model_type_ModelType_GRU_24_2 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 24;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 2;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 24 && model_json.at ("in_shape").back().get<int>() == 2;
 }
 
 inline bool is_model_type_ModelType_GRU_24_3 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 24;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 3;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 24 && model_json.at ("in_shape").back().get<int>() == 3;
 }
 
 inline bool is_model_type_ModelType_GRU_32_1 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 32;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 1;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 32 && model_json.at ("in_shape").back().get<int>() == 1;
 }
 
 inline bool is_model_type_ModelType_GRU_32_2 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 32;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 2;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 32 && model_json.at ("in_shape").back().get<int>() == 2;
 }
 
 inline bool is_model_type_ModelType_GRU_32_3 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 32;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 3;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 32 && model_json.at ("in_shape").back().get<int>() == 3;
 }
 
 inline bool is_model_type_ModelType_GRU_40_1 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 40;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 1;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 40 && model_json.at ("in_shape").back().get<int>() == 1;
 }
 
 inline bool is_model_type_ModelType_GRU_40_2 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 40;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 2;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 40 && model_json.at ("in_shape").back().get<int>() == 2;
 }
 
 inline bool is_model_type_ModelType_GRU_40_3 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 40;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 3;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 40 && model_json.at ("in_shape").back().get<int>() == 3;
 }
 
 inline bool is_model_type_ModelType_GRU_64_1 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 64;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 1;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 64 && model_json.at ("in_shape").back().get<int>() == 1;
 }
 
 inline bool is_model_type_ModelType_GRU_64_2 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 64;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 2;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 64 && model_json.at ("in_shape").back().get<int>() == 2;
 }
 
 inline bool is_model_type_ModelType_GRU_64_3 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 64;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 3;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 64 && model_json.at ("in_shape").back().get<int>() == 3;
 }
 
 inline bool is_model_type_ModelType_GRU_80_1 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 80;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 1;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 80 && model_json.at ("in_shape").back().get<int>() == 1;
 }
 
 inline bool is_model_type_ModelType_GRU_80_2 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 80;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 2;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 80 && model_json.at ("in_shape").back().get<int>() == 2;
 }
 
 inline bool is_model_type_ModelType_GRU_80_3 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "gru";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 80;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 3;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 80 && model_json.at ("in_shape").back().get<int>() == 3;
 }
 
 inline bool is_model_type_ModelType_LSTM_8_1 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 8;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 1;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 8 && model_json.at ("in_shape").back().get<int>() == 1;
 }
 
 inline bool is_model_type_ModelType_LSTM_8_2 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 8;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 2;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 8 && model_json.at ("in_shape").back().get<int>() == 2;
 }
 
 inline bool is_model_type_ModelType_LSTM_8_3 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 8;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 3;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 8 && model_json.at ("in_shape").back().get<int>() == 3;
 }
 
 inline bool is_model_type_ModelType_LSTM_12_1 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 12;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 1;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 12 && model_json.at ("in_shape").back().get<int>() == 1;
 }
 
 inline bool is_model_type_ModelType_LSTM_12_2 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 12;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 2;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 12 && model_json.at ("in_shape").back().get<int>() == 2;
 }
 
 inline bool is_model_type_ModelType_LSTM_12_3 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 12;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 3;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 12 && model_json.at ("in_shape").back().get<int>() == 3;
 }
 
 inline bool is_model_type_ModelType_LSTM_16_1 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 16;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 1;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 16 && model_json.at ("in_shape").back().get<int>() == 1;
 }
 
 inline bool is_model_type_ModelType_LSTM_16_2 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 16;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 2;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 16 && model_json.at ("in_shape").back().get<int>() == 2;
 }
 
 inline bool is_model_type_ModelType_LSTM_16_3 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 16;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 3;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 16 && model_json.at ("in_shape").back().get<int>() == 3;
 }
 
 inline bool is_model_type_ModelType_LSTM_20_1 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 20;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 1;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 20 && model_json.at ("in_shape").back().get<int>() == 1;
 }
 
 inline bool is_model_type_ModelType_LSTM_20_2 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 20;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 2;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 20 && model_json.at ("in_shape").back().get<int>() == 2;
 }
 
 inline bool is_model_type_ModelType_LSTM_20_3 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 20;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 3;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 20 && model_json.at ("in_shape").back().get<int>() == 3;
 }
 
 inline bool is_model_type_ModelType_LSTM_24_1 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 24;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 1;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 24 && model_json.at ("in_shape").back().get<int>() == 1;
 }
 
 inline bool is_model_type_ModelType_LSTM_24_2 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 24;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 2;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 24 && model_json.at ("in_shape").back().get<int>() == 2;
 }
 
 inline bool is_model_type_ModelType_LSTM_24_3 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 24;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 3;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 24 && model_json.at ("in_shape").back().get<int>() == 3;
 }
 
 inline bool is_model_type_ModelType_LSTM_32_1 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 32;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 1;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 32 && model_json.at ("in_shape").back().get<int>() == 1;
 }
 
 inline bool is_model_type_ModelType_LSTM_32_2 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 32;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 2;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 32 && model_json.at ("in_shape").back().get<int>() == 2;
 }
 
 inline bool is_model_type_ModelType_LSTM_32_3 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 32;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 3;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 32 && model_json.at ("in_shape").back().get<int>() == 3;
 }
 
 inline bool is_model_type_ModelType_LSTM_40_1 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 40;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 1;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 40 && model_json.at ("in_shape").back().get<int>() == 1;
 }
 
 inline bool is_model_type_ModelType_LSTM_40_2 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 40;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 2;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 40 && model_json.at ("in_shape").back().get<int>() == 2;
 }
 
 inline bool is_model_type_ModelType_LSTM_40_3 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 40;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 3;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 40 && model_json.at ("in_shape").back().get<int>() == 3;
 }
 
 inline bool is_model_type_ModelType_LSTM_64_1 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 64;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 1;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 64 && model_json.at ("in_shape").back().get<int>() == 1;
 }
 
 inline bool is_model_type_ModelType_LSTM_64_2 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 64;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 2;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 64 && model_json.at ("in_shape").back().get<int>() == 2;
 }
 
 inline bool is_model_type_ModelType_LSTM_64_3 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 64;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 3;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 64 && model_json.at ("in_shape").back().get<int>() == 3;
 }
 
 inline bool is_model_type_ModelType_LSTM_80_1 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 80;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 1;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 80 && model_json.at ("in_shape").back().get<int>() == 1;
 }
 
 inline bool is_model_type_ModelType_LSTM_80_2 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 80;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 2;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 80 && model_json.at ("in_shape").back().get<int>() == 2;
 }
 
 inline bool is_model_type_ModelType_LSTM_80_3 (const nlohmann::json& model_json) {
-    const auto json_layers = model_json.at ("layers");
-    const auto rnn_layer_type = json_layers.at (0).at ("type").get<std::string>();
-    const auto is_layer_type_correct = rnn_layer_type == "lstm";
-    const auto hidden_size = json_layers.at (0).at ("shape").back().get<int>();
-    const auto is_hidden_size_correct = hidden_size == 80;
-    const auto input_size = model_json.at ("in_shape").back().get<int>();
-    const auto is_input_size_correct = input_size == 3;
-    return is_layer_type_correct && is_hidden_size_correct && is_input_size_correct;
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 2 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 80 && model_json.at ("in_shape").back().get<int>() == 3;
+}
+
+inline bool is_model_type_ModelType_GRU_8x2_1 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 3 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 8 && json_layers.at (1).at ("type").get<std::string>() == "gru" && json_layers.at (1).at ("shape").back().get<int>() == 8 && model_json.at ("in_shape").back().get<int>() == 1;
+}
+
+inline bool is_model_type_ModelType_GRU_8x2_2 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 3 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 8 && json_layers.at (1).at ("type").get<std::string>() == "gru" && json_layers.at (1).at ("shape").back().get<int>() == 8 && model_json.at ("in_shape").back().get<int>() == 2;
+}
+
+inline bool is_model_type_ModelType_GRU_8x2_3 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 3 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 8 && json_layers.at (1).at ("type").get<std::string>() == "gru" && json_layers.at (1).at ("shape").back().get<int>() == 8 && model_json.at ("in_shape").back().get<int>() == 3;
+}
+
+inline bool is_model_type_ModelType_GRU_12x2_1 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 3 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 12 && json_layers.at (1).at ("type").get<std::string>() == "gru" && json_layers.at (1).at ("shape").back().get<int>() == 12 && model_json.at ("in_shape").back().get<int>() == 1;
+}
+
+inline bool is_model_type_ModelType_GRU_12x2_2 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 3 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 12 && json_layers.at (1).at ("type").get<std::string>() == "gru" && json_layers.at (1).at ("shape").back().get<int>() == 12 && model_json.at ("in_shape").back().get<int>() == 2;
+}
+
+inline bool is_model_type_ModelType_GRU_12x2_3 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 3 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 12 && json_layers.at (1).at ("type").get<std::string>() == "gru" && json_layers.at (1).at ("shape").back().get<int>() == 12 && model_json.at ("in_shape").back().get<int>() == 3;
+}
+
+inline bool is_model_type_ModelType_GRU_16x2_1 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 3 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 16 && json_layers.at (1).at ("type").get<std::string>() == "gru" && json_layers.at (1).at ("shape").back().get<int>() == 16 && model_json.at ("in_shape").back().get<int>() == 1;
+}
+
+inline bool is_model_type_ModelType_GRU_16x2_2 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 3 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 16 && json_layers.at (1).at ("type").get<std::string>() == "gru" && json_layers.at (1).at ("shape").back().get<int>() == 16 && model_json.at ("in_shape").back().get<int>() == 2;
+}
+
+inline bool is_model_type_ModelType_GRU_16x2_3 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 3 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 16 && json_layers.at (1).at ("type").get<std::string>() == "gru" && json_layers.at (1).at ("shape").back().get<int>() == 16 && model_json.at ("in_shape").back().get<int>() == 3;
+}
+
+inline bool is_model_type_ModelType_LSTM_8x2_1 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 3 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 8 && json_layers.at (1).at ("type").get<std::string>() == "lstm" && json_layers.at (1).at ("shape").back().get<int>() == 8 && model_json.at ("in_shape").back().get<int>() == 1;
+}
+
+inline bool is_model_type_ModelType_LSTM_8x2_2 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 3 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 8 && json_layers.at (1).at ("type").get<std::string>() == "lstm" && json_layers.at (1).at ("shape").back().get<int>() == 8 && model_json.at ("in_shape").back().get<int>() == 2;
+}
+
+inline bool is_model_type_ModelType_LSTM_8x2_3 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 3 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 8 && json_layers.at (1).at ("type").get<std::string>() == "lstm" && json_layers.at (1).at ("shape").back().get<int>() == 8 && model_json.at ("in_shape").back().get<int>() == 3;
+}
+
+inline bool is_model_type_ModelType_LSTM_12x2_1 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 3 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 12 && json_layers.at (1).at ("type").get<std::string>() == "lstm" && json_layers.at (1).at ("shape").back().get<int>() == 12 && model_json.at ("in_shape").back().get<int>() == 1;
+}
+
+inline bool is_model_type_ModelType_LSTM_12x2_2 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 3 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 12 && json_layers.at (1).at ("type").get<std::string>() == "lstm" && json_layers.at (1).at ("shape").back().get<int>() == 12 && model_json.at ("in_shape").back().get<int>() == 2;
+}
+
+inline bool is_model_type_ModelType_LSTM_12x2_3 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 3 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 12 && json_layers.at (1).at ("type").get<std::string>() == "lstm" && json_layers.at (1).at ("shape").back().get<int>() == 12 && model_json.at ("in_shape").back().get<int>() == 3;
+}
+
+inline bool is_model_type_ModelType_LSTM_16x2_1 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 3 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 16 && json_layers.at (1).at ("type").get<std::string>() == "lstm" && json_layers.at (1).at ("shape").back().get<int>() == 16 && model_json.at ("in_shape").back().get<int>() == 1;
+}
+
+inline bool is_model_type_ModelType_LSTM_16x2_2 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 3 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 16 && json_layers.at (1).at ("type").get<std::string>() == "lstm" && json_layers.at (1).at ("shape").back().get<int>() == 16 && model_json.at ("in_shape").back().get<int>() == 2;
+}
+
+inline bool is_model_type_ModelType_LSTM_16x2_3 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 3 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 16 && json_layers.at (1).at ("type").get<std::string>() == "lstm" && json_layers.at (1).at ("shape").back().get<int>() == 16 && model_json.at ("in_shape").back().get<int>() == 3;
+}
+
+inline bool is_model_type_ModelType_GRU_8x3_1 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 4 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 8 && json_layers.at (1).at ("type").get<std::string>() == "gru" && json_layers.at (1).at ("shape").back().get<int>() == 8 && json_layers.at (2).at ("type").get<std::string>() == "gru" && json_layers.at (2).at ("shape").back().get<int>() == 8 && model_json.at ("in_shape").back().get<int>() == 1;
+}
+
+inline bool is_model_type_ModelType_GRU_8x3_2 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 4 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 8 && json_layers.at (1).at ("type").get<std::string>() == "gru" && json_layers.at (1).at ("shape").back().get<int>() == 8 && json_layers.at (2).at ("type").get<std::string>() == "gru" && json_layers.at (2).at ("shape").back().get<int>() == 8 && model_json.at ("in_shape").back().get<int>() == 2;
+}
+
+inline bool is_model_type_ModelType_GRU_8x3_3 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 4 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 8 && json_layers.at (1).at ("type").get<std::string>() == "gru" && json_layers.at (1).at ("shape").back().get<int>() == 8 && json_layers.at (2).at ("type").get<std::string>() == "gru" && json_layers.at (2).at ("shape").back().get<int>() == 8 && model_json.at ("in_shape").back().get<int>() == 3;
+}
+
+inline bool is_model_type_ModelType_GRU_12x3_1 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 4 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 12 && json_layers.at (1).at ("type").get<std::string>() == "gru" && json_layers.at (1).at ("shape").back().get<int>() == 12 && json_layers.at (2).at ("type").get<std::string>() == "gru" && json_layers.at (2).at ("shape").back().get<int>() == 12 && model_json.at ("in_shape").back().get<int>() == 1;
+}
+
+inline bool is_model_type_ModelType_GRU_12x3_2 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 4 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 12 && json_layers.at (1).at ("type").get<std::string>() == "gru" && json_layers.at (1).at ("shape").back().get<int>() == 12 && json_layers.at (2).at ("type").get<std::string>() == "gru" && json_layers.at (2).at ("shape").back().get<int>() == 12 && model_json.at ("in_shape").back().get<int>() == 2;
+}
+
+inline bool is_model_type_ModelType_GRU_12x3_3 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 4 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 12 && json_layers.at (1).at ("type").get<std::string>() == "gru" && json_layers.at (1).at ("shape").back().get<int>() == 12 && json_layers.at (2).at ("type").get<std::string>() == "gru" && json_layers.at (2).at ("shape").back().get<int>() == 12 && model_json.at ("in_shape").back().get<int>() == 3;
+}
+
+inline bool is_model_type_ModelType_GRU_16x3_1 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 4 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 16 && json_layers.at (1).at ("type").get<std::string>() == "gru" && json_layers.at (1).at ("shape").back().get<int>() == 16 && json_layers.at (2).at ("type").get<std::string>() == "gru" && json_layers.at (2).at ("shape").back().get<int>() == 16 && model_json.at ("in_shape").back().get<int>() == 1;
+}
+
+inline bool is_model_type_ModelType_GRU_16x3_2 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 4 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 16 && json_layers.at (1).at ("type").get<std::string>() == "gru" && json_layers.at (1).at ("shape").back().get<int>() == 16 && json_layers.at (2).at ("type").get<std::string>() == "gru" && json_layers.at (2).at ("shape").back().get<int>() == 16 && model_json.at ("in_shape").back().get<int>() == 2;
+}
+
+inline bool is_model_type_ModelType_GRU_16x3_3 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 4 && json_layers.at (0).at ("type").get<std::string>() == "gru" && json_layers.at (0).at ("shape").back().get<int>() == 16 && json_layers.at (1).at ("type").get<std::string>() == "gru" && json_layers.at (1).at ("shape").back().get<int>() == 16 && json_layers.at (2).at ("type").get<std::string>() == "gru" && json_layers.at (2).at ("shape").back().get<int>() == 16 && model_json.at ("in_shape").back().get<int>() == 3;
+}
+
+inline bool is_model_type_ModelType_LSTM_8x3_1 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 4 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 8 && json_layers.at (1).at ("type").get<std::string>() == "lstm" && json_layers.at (1).at ("shape").back().get<int>() == 8 && json_layers.at (2).at ("type").get<std::string>() == "lstm" && json_layers.at (2).at ("shape").back().get<int>() == 8 && model_json.at ("in_shape").back().get<int>() == 1;
+}
+
+inline bool is_model_type_ModelType_LSTM_8x3_2 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 4 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 8 && json_layers.at (1).at ("type").get<std::string>() == "lstm" && json_layers.at (1).at ("shape").back().get<int>() == 8 && json_layers.at (2).at ("type").get<std::string>() == "lstm" && json_layers.at (2).at ("shape").back().get<int>() == 8 && model_json.at ("in_shape").back().get<int>() == 2;
+}
+
+inline bool is_model_type_ModelType_LSTM_8x3_3 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 4 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 8 && json_layers.at (1).at ("type").get<std::string>() == "lstm" && json_layers.at (1).at ("shape").back().get<int>() == 8 && json_layers.at (2).at ("type").get<std::string>() == "lstm" && json_layers.at (2).at ("shape").back().get<int>() == 8 && model_json.at ("in_shape").back().get<int>() == 3;
+}
+
+inline bool is_model_type_ModelType_LSTM_12x3_1 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 4 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 12 && json_layers.at (1).at ("type").get<std::string>() == "lstm" && json_layers.at (1).at ("shape").back().get<int>() == 12 && json_layers.at (2).at ("type").get<std::string>() == "lstm" && json_layers.at (2).at ("shape").back().get<int>() == 12 && model_json.at ("in_shape").back().get<int>() == 1;
+}
+
+inline bool is_model_type_ModelType_LSTM_12x3_2 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 4 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 12 && json_layers.at (1).at ("type").get<std::string>() == "lstm" && json_layers.at (1).at ("shape").back().get<int>() == 12 && json_layers.at (2).at ("type").get<std::string>() == "lstm" && json_layers.at (2).at ("shape").back().get<int>() == 12 && model_json.at ("in_shape").back().get<int>() == 2;
+}
+
+inline bool is_model_type_ModelType_LSTM_12x3_3 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 4 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 12 && json_layers.at (1).at ("type").get<std::string>() == "lstm" && json_layers.at (1).at ("shape").back().get<int>() == 12 && json_layers.at (2).at ("type").get<std::string>() == "lstm" && json_layers.at (2).at ("shape").back().get<int>() == 12 && model_json.at ("in_shape").back().get<int>() == 3;
+}
+
+inline bool is_model_type_ModelType_LSTM_16x3_1 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 4 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 16 && json_layers.at (1).at ("type").get<std::string>() == "lstm" && json_layers.at (1).at ("shape").back().get<int>() == 16 && json_layers.at (2).at ("type").get<std::string>() == "lstm" && json_layers.at (2).at ("shape").back().get<int>() == 16 && model_json.at ("in_shape").back().get<int>() == 1;
+}
+
+inline bool is_model_type_ModelType_LSTM_16x3_2 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 4 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 16 && json_layers.at (1).at ("type").get<std::string>() == "lstm" && json_layers.at (1).at ("shape").back().get<int>() == 16 && json_layers.at (2).at ("type").get<std::string>() == "lstm" && json_layers.at (2).at ("shape").back().get<int>() == 16 && model_json.at ("in_shape").back().get<int>() == 2;
+}
+
+inline bool is_model_type_ModelType_LSTM_16x3_3 (const nlohmann::json& model_json) {
+    const auto& json_layers = model_json.at ("layers");
+    return json_layers.size() == 4 && json_layers.at (0).at ("type").get<std::string>() == "lstm" && json_layers.at (0).at ("shape").back().get<int>() == 16 && json_layers.at (1).at ("type").get<std::string>() == "lstm" && json_layers.at (1).at ("shape").back().get<int>() == 16 && json_layers.at (2).at ("type").get<std::string>() == "lstm" && json_layers.at (2).at ("shape").back().get<int>() == 16 && model_json.at ("in_shape").back().get<int>() == 3;
 }
 
 /** Samples of silence a recurrent model without a stored initial state needs after reset() (legacy behaviour). */
@@ -733,14 +633,20 @@ inline bool custom_wavenet_model_creator (const nlohmann::json& model_json, Mode
         ok = try_wavenet_model<ModelType_WaveNet_A1_1> (model_json, model);
     if (! ok && input_size == 1)
         ok = try_wavenet_model<ModelType_WaveNet_A2_1> (model_json, model);
+    if (! ok && input_size == 1)
+        ok = try_wavenet_model<ModelType_WaveNet_A2Nano_1> (model_json, model);
     if (! ok && input_size == 2)
         ok = try_wavenet_model<ModelType_WaveNet_A1_2> (model_json, model);
     if (! ok && input_size == 2)
         ok = try_wavenet_model<ModelType_WaveNet_A2_2> (model_json, model);
+    if (! ok && input_size == 2)
+        ok = try_wavenet_model<ModelType_WaveNet_A2Nano_2> (model_json, model);
     if (! ok && input_size == 3)
         ok = try_wavenet_model<ModelType_WaveNet_A1_3> (model_json, model);
     if (! ok && input_size == 3)
         ok = try_wavenet_model<ModelType_WaveNet_A2_3> (model_json, model);
+    if (! ok && input_size == 3)
+        ok = try_wavenet_model<ModelType_WaveNet_A2Nano_3> (model_json, model);
     if (! ok)
         model.emplace<NullModel>();
     return ok;
@@ -989,6 +895,150 @@ inline bool custom_model_creator (const nlohmann::json& model_json, ModelVariant
     }
     else if (is_model_type_ModelType_LSTM_80_3 (model_json)) {
         model.emplace<ModelType_LSTM_80_3>();
+        return true;
+    }
+    else if (is_model_type_ModelType_GRU_8x2_1 (model_json)) {
+        model.emplace<ModelType_GRU_8x2_1>();
+        return true;
+    }
+    else if (is_model_type_ModelType_GRU_8x2_2 (model_json)) {
+        model.emplace<ModelType_GRU_8x2_2>();
+        return true;
+    }
+    else if (is_model_type_ModelType_GRU_8x2_3 (model_json)) {
+        model.emplace<ModelType_GRU_8x2_3>();
+        return true;
+    }
+    else if (is_model_type_ModelType_GRU_12x2_1 (model_json)) {
+        model.emplace<ModelType_GRU_12x2_1>();
+        return true;
+    }
+    else if (is_model_type_ModelType_GRU_12x2_2 (model_json)) {
+        model.emplace<ModelType_GRU_12x2_2>();
+        return true;
+    }
+    else if (is_model_type_ModelType_GRU_12x2_3 (model_json)) {
+        model.emplace<ModelType_GRU_12x2_3>();
+        return true;
+    }
+    else if (is_model_type_ModelType_GRU_16x2_1 (model_json)) {
+        model.emplace<ModelType_GRU_16x2_1>();
+        return true;
+    }
+    else if (is_model_type_ModelType_GRU_16x2_2 (model_json)) {
+        model.emplace<ModelType_GRU_16x2_2>();
+        return true;
+    }
+    else if (is_model_type_ModelType_GRU_16x2_3 (model_json)) {
+        model.emplace<ModelType_GRU_16x2_3>();
+        return true;
+    }
+    else if (is_model_type_ModelType_LSTM_8x2_1 (model_json)) {
+        model.emplace<ModelType_LSTM_8x2_1>();
+        return true;
+    }
+    else if (is_model_type_ModelType_LSTM_8x2_2 (model_json)) {
+        model.emplace<ModelType_LSTM_8x2_2>();
+        return true;
+    }
+    else if (is_model_type_ModelType_LSTM_8x2_3 (model_json)) {
+        model.emplace<ModelType_LSTM_8x2_3>();
+        return true;
+    }
+    else if (is_model_type_ModelType_LSTM_12x2_1 (model_json)) {
+        model.emplace<ModelType_LSTM_12x2_1>();
+        return true;
+    }
+    else if (is_model_type_ModelType_LSTM_12x2_2 (model_json)) {
+        model.emplace<ModelType_LSTM_12x2_2>();
+        return true;
+    }
+    else if (is_model_type_ModelType_LSTM_12x2_3 (model_json)) {
+        model.emplace<ModelType_LSTM_12x2_3>();
+        return true;
+    }
+    else if (is_model_type_ModelType_LSTM_16x2_1 (model_json)) {
+        model.emplace<ModelType_LSTM_16x2_1>();
+        return true;
+    }
+    else if (is_model_type_ModelType_LSTM_16x2_2 (model_json)) {
+        model.emplace<ModelType_LSTM_16x2_2>();
+        return true;
+    }
+    else if (is_model_type_ModelType_LSTM_16x2_3 (model_json)) {
+        model.emplace<ModelType_LSTM_16x2_3>();
+        return true;
+    }
+    else if (is_model_type_ModelType_GRU_8x3_1 (model_json)) {
+        model.emplace<ModelType_GRU_8x3_1>();
+        return true;
+    }
+    else if (is_model_type_ModelType_GRU_8x3_2 (model_json)) {
+        model.emplace<ModelType_GRU_8x3_2>();
+        return true;
+    }
+    else if (is_model_type_ModelType_GRU_8x3_3 (model_json)) {
+        model.emplace<ModelType_GRU_8x3_3>();
+        return true;
+    }
+    else if (is_model_type_ModelType_GRU_12x3_1 (model_json)) {
+        model.emplace<ModelType_GRU_12x3_1>();
+        return true;
+    }
+    else if (is_model_type_ModelType_GRU_12x3_2 (model_json)) {
+        model.emplace<ModelType_GRU_12x3_2>();
+        return true;
+    }
+    else if (is_model_type_ModelType_GRU_12x3_3 (model_json)) {
+        model.emplace<ModelType_GRU_12x3_3>();
+        return true;
+    }
+    else if (is_model_type_ModelType_GRU_16x3_1 (model_json)) {
+        model.emplace<ModelType_GRU_16x3_1>();
+        return true;
+    }
+    else if (is_model_type_ModelType_GRU_16x3_2 (model_json)) {
+        model.emplace<ModelType_GRU_16x3_2>();
+        return true;
+    }
+    else if (is_model_type_ModelType_GRU_16x3_3 (model_json)) {
+        model.emplace<ModelType_GRU_16x3_3>();
+        return true;
+    }
+    else if (is_model_type_ModelType_LSTM_8x3_1 (model_json)) {
+        model.emplace<ModelType_LSTM_8x3_1>();
+        return true;
+    }
+    else if (is_model_type_ModelType_LSTM_8x3_2 (model_json)) {
+        model.emplace<ModelType_LSTM_8x3_2>();
+        return true;
+    }
+    else if (is_model_type_ModelType_LSTM_8x3_3 (model_json)) {
+        model.emplace<ModelType_LSTM_8x3_3>();
+        return true;
+    }
+    else if (is_model_type_ModelType_LSTM_12x3_1 (model_json)) {
+        model.emplace<ModelType_LSTM_12x3_1>();
+        return true;
+    }
+    else if (is_model_type_ModelType_LSTM_12x3_2 (model_json)) {
+        model.emplace<ModelType_LSTM_12x3_2>();
+        return true;
+    }
+    else if (is_model_type_ModelType_LSTM_12x3_3 (model_json)) {
+        model.emplace<ModelType_LSTM_12x3_3>();
+        return true;
+    }
+    else if (is_model_type_ModelType_LSTM_16x3_1 (model_json)) {
+        model.emplace<ModelType_LSTM_16x3_1>();
+        return true;
+    }
+    else if (is_model_type_ModelType_LSTM_16x3_2 (model_json)) {
+        model.emplace<ModelType_LSTM_16x3_2>();
+        return true;
+    }
+    else if (is_model_type_ModelType_LSTM_16x3_3 (model_json)) {
+        model.emplace<ModelType_LSTM_16x3_3>();
         return true;
     }
     model.emplace<NullModel>();
