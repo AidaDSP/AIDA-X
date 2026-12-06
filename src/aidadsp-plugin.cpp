@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <optional>
 #include <strstream>
 
 #include "dr_flac.h"
@@ -672,19 +673,46 @@ protected:
                 input_skip = 0;
             }
 
+            float input_gain_db = 0.0f;
+            float output_gain_db = 0.0f;
+
             if (model_json["in_gain"].is_number()) {
-                input_gain = DB_CO(model_json["in_gain"].get<float>());
-            }
-            else {
-                input_gain = 1.0f;
+                input_gain_db += model_json["in_gain"].get<float>();
             }
 
             if (model_json["out_gain"].is_number()) {
-                output_gain = DB_CO(model_json["out_gain"].get<float>());
+                output_gain_db += model_json["out_gain"].get<float>();
             }
-            else {
-                output_gain = 1.0f;
+
+            // Standard nominal reference instrument level is +12.0 dBu (MOD Dwarf / standard interface Hi-Z)
+            static constexpr float kStandardRefDbu = 12.0f;
+
+            std::optional<float> input_level_dbu;
+            std::optional<float> output_level_dbu;
+
+            if (model_json.contains("metadata") && model_json["metadata"].is_object()) {
+                const auto& meta = model_json["metadata"];
+                if (meta.contains("input_level_dbu") && meta["input_level_dbu"].is_number())
+                    input_level_dbu = meta["input_level_dbu"].get<float>();
+                if (meta.contains("output_level_dbu") && meta["output_level_dbu"].is_number())
+                    output_level_dbu = meta["output_level_dbu"].get<float>();
             }
+            if (!input_level_dbu.has_value() && model_json.contains("input_level_dbu") && model_json["input_level_dbu"].is_number()) {
+                input_level_dbu = model_json["input_level_dbu"].get<float>();
+            }
+            if (!output_level_dbu.has_value() && model_json.contains("output_level_dbu") && model_json["output_level_dbu"].is_number()) {
+                output_level_dbu = model_json["output_level_dbu"].get<float>();
+            }
+
+            if (input_level_dbu.has_value()) {
+                input_gain_db += (kStandardRefDbu - input_level_dbu.value());
+            }
+            if (output_level_dbu.has_value()) {
+                output_gain_db += (output_level_dbu.value() - kStandardRefDbu);
+            }
+
+            input_gain = DB_CO(input_gain_db);
+            output_gain = DB_CO(output_gain_db);
         }
         catch (const std::exception& e) {
             d_stderr2("Unable to load json, error: %s", e.what());
