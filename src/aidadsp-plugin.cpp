@@ -12,7 +12,11 @@
 
 #include "model_variant.hpp"
 #include "extra/ScopedDenormalDisable.hpp"
+#include "extra/Mutex.hpp"
 #include "extra/Sleep.hpp"
+#ifndef DISTRHO_OS_WASM
+# include "extra/Thread.hpp"
+#endif
 #include "extra/ValueSmoother.hpp"
 
 #include <algorithm>
@@ -24,6 +28,7 @@
 #include "dr_wav.h"
 // -Wunused-variable
 #include "CDSPResampler.h"
+#include "SpatialIRGrid.hpp"
 
 // must be last
 #include "TwoStageThreadedConvolver.hpp"
@@ -297,11 +302,17 @@ class AidaDSPLoaderPlugin : public Plugin
     AidaToneControl aida;
     DynamicModel* model = nullptr;
     TwoStageThreadedConvolver* cabsim = nullptr;
+    std::atomic<TwoStageThreadedConvolver*> cabsimNext { nullptr };
+    std::atomic<TwoStageThreadedConvolver*> cabsimOld { nullptr };
+    LinearValueSmoother cabsimFadeSmoother;
+    bool cabsimFading = false;
     std::atomic<bool> activeModel { false };
     std::atomic<bool> activeConvolver { false };
+    std::atomic<bool> pluginActive { false };
     String cabsimFilename;
     ExponentialValueSmoother cabsimGain;
     float* cabsimInplaceBuffer = nullptr;
+    float* cabsimFadeBuffer = nullptr;
     ExponentialValueSmoother bypassGain;
     float* bypassInplaceBuffer = nullptr;
     float parameters[kNumParameters];
@@ -319,6 +330,84 @@ class AidaDSPLoaderPlugin : public Plugin
     std::atomic<bool> activeAudiofile { false };
    #endif
 
+    SpatialIRGrid spatialIrGrid1;
+    SpatialIRGrid spatialIrGrid2;
+    std::vector<std::string> spatialAvailableMics;
+    std::string spatialLoadedFile;
+    // DPF primitives instead of std::thread/std::mutex: MinGW's win32 thread model lacks the latter
+    Mutex spatialMutex;
+
+   #ifndef DISTRHO_OS_WASM
+    class SpatialWorker : public Thread
+    {
+        AidaDSPLoaderPlugin& self;
+
+    public:
+        explicit SpatialWorker(AidaDSPLoaderPlugin& s) noexcept
+            : Thread("AIDA-X SpatialIRGrid"),
+              self(s) {}
+
+    protected:
+        void run() override
+        {
+            while (!shouldThreadExit())
+            {
+                if (!self.spatialDirty.exchange(false))
+                {
+                    d_msleep(20);
+                    continue;
+                }
+
+                const MutexLocker cml(self.spatialMutex);
+                self.renderAndSwapSpatialLocked();
+            }
+        }
+    } spatialWorker { *this };
+   #endif
+    std::atomic<bool> spatialActive { false };
+    std::atomic<bool> spatialDirty { false };
+    std::atomic<float> spatial1Dist { 0.5f };
+    std::atomic<float> spatial1Pos { 0.5f };
+    std::atomic<float> spatial1Angle { 0.5f };
+    std::atomic<float> spatial2Dist { 0.5f };
+    std::atomic<float> spatial2Pos { 0.5f };
+    std::atomic<float> spatial2Angle { 0.5f };
+    std::atomic<float> spatialBlend { 0.f };
+
+    static float micNameToEnum(const std::string& name)
+    {
+        if (name.empty()) return 0.f;
+        if (name.find("57") != std::string::npos) return 1.f;
+        if (name.find("121") != std::string::npos) return 2.f;
+        if (name.find("414") != std::string::npos) return 3.f;
+        return 4.f;
+    }
+
+    void renderAndSwapSpatialLocked()
+    {
+        if (!spatialIrGrid1.isLoaded())
+            return;
+
+        std::vector<float> ir1, ir2;
+        spatialIrGrid1.interpolate(spatial1Dist.load(), spatial1Pos.load(), spatial1Angle.load(), ir1);
+        if (ir1.empty())
+            return;
+
+        const float blend = std::max(0.f, std::min(1.f, spatialBlend.load()));
+        if (blend > 0.f && spatialIrGrid2.isLoaded())
+        {
+            spatialIrGrid2.interpolate(spatial2Dist.load(), spatial2Pos.load(), spatial2Angle.load(), ir2);
+            const size_t n = std::min(ir1.size(), ir2.size());
+            const float w1 = 1.f - blend;
+            for (size_t i = 0; i < n; ++i)
+                ir1[i] = w1 * ir1[i] + blend * ir2[i];
+        }
+
+        float* copy = new float[ir1.size()];
+        std::memcpy(copy, ir1.data(), ir1.size() * sizeof(float));
+        loadCabinet(1, spatialIrGrid1.getSampleRate(), ir1.size(), copy, false);
+    }
+
 public:
     AidaDSPLoaderPlugin()
         : Plugin(kNumParameters, 0, kStateCount) // parameters, programs, states
@@ -333,6 +422,8 @@ public:
         cabsimGain.setTimeConstant(0.1f);
         cabsimGain.setTargetValue(kCabinetMaxGain);
 
+        cabsimFadeSmoother.setTimeConstant(0.015f);
+
         param1.setTimeConstant(0.1f);
         param1.setTargetValue(parameters[kParameterPARAM1]);
 
@@ -345,17 +436,28 @@ public:
 
         // load default model
         loadDefaultModel();
+
+       #ifndef DISTRHO_OS_WASM
+        spatialWorker.startThread();
+       #endif
     }
 
     ~AidaDSPLoaderPlugin()
     {
+       #ifndef DISTRHO_OS_WASM
+        spatialWorker.stopThread(-1);
+       #endif
+
         delete model;
         delete cabsim;
+        delete cabsimNext.load();
+        delete cabsimOld.load();
        #if AIDAX_WITH_AUDIOFILE
         delete audiofile;
        #endif
         delete[] bypassInplaceBuffer;
         delete[] cabsimInplaceBuffer;
+        delete[] cabsimFadeBuffer;
     }
 
 protected:
@@ -592,6 +694,34 @@ protected:
         case kParameterDCBLOCKER:
             enabledDC = value > 0.5f;
             break;
+        case kParameterIR1Dist:
+            spatial1Dist.store(value);
+            if (spatialActive.load()) spatialDirty.store(true);
+            break;
+        case kParameterIR1Pos:
+            spatial1Pos.store(value);
+            if (spatialActive.load()) spatialDirty.store(true);
+            break;
+        case kParameterIR1Angle:
+            spatial1Angle.store(value);
+            if (spatialActive.load()) spatialDirty.store(true);
+            break;
+        case kParameterIR2Dist:
+            spatial2Dist.store(value);
+            if (spatialActive.load()) spatialDirty.store(true);
+            break;
+        case kParameterIR2Pos:
+            spatial2Pos.store(value);
+            if (spatialActive.load()) spatialDirty.store(true);
+            break;
+        case kParameterIR2Angle:
+            spatial2Angle.store(value);
+            if (spatialActive.load()) spatialDirty.store(true);
+            break;
+        case kParameterIRMicBlend:
+            spatialBlend.store(value);
+            if (spatialActive.load()) spatialDirty.store(true);
+            break;
         case kParameterModelInputSize:
         case kParameterMeterIn:
         case kParameterMeterOut:
@@ -804,6 +934,63 @@ protected:
 
     void loadCabinetFromFile(const char* const filename)
     {
+        {
+            const MutexLocker cml(spatialMutex);
+            float initDist = 0.5f, initPos = 0.5f, initAngle = 0.5f;
+            if (spatialIrGrid1.loadForMic(filename, "", initDist, initPos, initAngle))
+            {
+                spatialLoadedFile = filename;
+                spatialAvailableMics = SpatialIRGrid::discoverMics(filename);
+
+                spatialActive.store(true);
+                spatial1Dist.store(initDist);
+                spatial1Pos.store(initPos);
+                spatial1Angle.store(initAngle);
+                parameters[kParameterIR1Dist] = initDist;
+                parameters[kParameterIR1Pos] = initPos;
+                parameters[kParameterIR1Angle] = initAngle;
+                parameters[kParameterIRMic1Type] = micNameToEnum(spatialIrGrid1.getMicName());
+
+                // Populate Mic 2 from the first companion mic found in the directory
+                int mic2Idx = -1;
+                for (size_t i = 0; i < spatialAvailableMics.size(); ++i)
+                {
+                    if (spatialAvailableMics[i] != spatialIrGrid1.getMicName())
+                    {
+                        mic2Idx = static_cast<int>(i);
+                        break;
+                    }
+                }
+                float d2 = 0.5f, p2 = 0.5f, a2 = 0.5f;
+                if (mic2Idx >= 0 &&
+                    spatialIrGrid2.loadForMic(filename, spatialAvailableMics[mic2Idx], d2, p2, a2))
+                {
+                    spatial2Dist.store(d2);
+                    spatial2Pos.store(p2);
+                    spatial2Angle.store(a2);
+                    parameters[kParameterIR2Dist] = d2;
+                    parameters[kParameterIR2Pos] = p2;
+                    parameters[kParameterIR2Angle] = a2;
+                    parameters[kParameterIRMic2Type] = micNameToEnum(spatialIrGrid2.getMicName());
+                }
+                else
+                {
+                    spatialIrGrid2.clear();
+                    parameters[kParameterIRMic2Type] = 0.f;
+                }
+
+                renderAndSwapSpatialLocked();
+                cabsimFilename = filename;
+                return;
+            }
+            spatialActive.store(false);
+            spatialIrGrid1.clear();
+            spatialIrGrid2.clear();
+            spatialAvailableMics.clear();
+            parameters[kParameterIRMic1Type] = 0.f;
+            parameters[kParameterIRMic2Type] = 0.f;
+        }
+
         uint channels;
         uint sampleRate;
         drwav_uint64 numFrames;
@@ -816,12 +1003,12 @@ protected:
             ir = drwav_open_file_and_read_pcm_frames_f32(filename, &channels, &sampleRate, &numFrames, nullptr);
         DISTRHO_SAFE_ASSERT_RETURN(ir != nullptr,);
 
-        loadCabinet(channels, sampleRate, numFrames, ir);
+        loadCabinet(channels, sampleRate, numFrames, ir, true);
 
         cabsimFilename = filename;
     }
 
-    void loadCabinet(const uint channels, const uint sampleRate, drwav_uint64 numFrames, float* const ir)
+    void loadCabinet(const uint channels, const uint sampleRate, drwav_uint64 numFrames, float* const ir, const bool isDrwavAlloc = true)
     {
         if (channels > 1)
         {
@@ -858,17 +1045,44 @@ protected:
         if (irBuf != ir)
             delete[] irBuf;
 
-        drwav_free(ir, nullptr);
+        if (isDrwavAlloc)
+            drwav_free(ir, nullptr);
+        else
+            delete[] ir;
 
-        // swap active cabsim
-        TwoStageThreadedConvolver* const oldcabsim = cabsim;
-        cabsim = newConvolver;
+        // Swap active cabsim directly when deactivated (e.g. during project load / sampleRateChanged)
+        if (!pluginActive.load() || cabsim == nullptr)
+        {
+            delete cabsimNext.exchange(nullptr);
+            delete cabsimOld.exchange(nullptr);
+            TwoStageThreadedConvolver* const oldcabsim = cabsim;
+            cabsim = newConvolver;
+            while (oldcabsim != nullptr && activeConvolver.load())
+                d_msleep(1);
+            delete oldcabsim;
+            cabsimFading = false;
+            return;
+        }
 
-        // if processing, wait for process cycle to complete
-        while (oldcabsim != nullptr && activeConvolver.load())
+        // Otherwise crossfade over 15 ms on the audio thread to avoid zipper noise
+        for (int ms = 0; ms < 30 && cabsimNext.load() != nullptr && pluginActive.load(); ++ms)
             d_msleep(1);
 
-        delete oldcabsim;
+        if (!pluginActive.load() || cabsimNext.load() != nullptr)
+        {
+            delete cabsimNext.exchange(nullptr);
+            delete cabsimOld.exchange(nullptr);
+            TwoStageThreadedConvolver* const oldcabsim = cabsim;
+            cabsim = newConvolver;
+            while (oldcabsim != nullptr && activeConvolver.load())
+                d_msleep(1);
+            delete oldcabsim;
+            cabsimFading = false;
+            return;
+        }
+
+        delete cabsimOld.exchange(nullptr);
+        cabsimNext.store(newConvolver);
     }
 
    #if AIDAX_WITH_AUDIOFILE
@@ -943,6 +1157,7 @@ protected:
     */
     void activate() override
     {
+        pluginActive.store(true);
         aida.inlevel.clearToTargetValue();
         aida.outlevel.clearToTargetValue();
         bypassGain.clearToTargetValue();
@@ -973,6 +1188,11 @@ protected:
 
             activeModel.store(false);
         }
+    }
+
+    void deactivate() override
+    {
+        pluginActive.store(false);
     }
 
    /**
@@ -1093,6 +1313,31 @@ protected:
 
             activeConvolver.store(true);
             cabsim->process(cabsimInplaceBuffer, out, numSamples);
+
+            TwoStageThreadedConvolver* const next = cabsimNext.load();
+            if (next != nullptr && cabsimFadeBuffer != nullptr)
+            {
+                if (!cabsimFading)
+                {
+                    cabsimFadeSmoother.setTargetValue(0.f);
+                    cabsimFadeSmoother.clearToTargetValue();
+                    cabsimFadeSmoother.setTargetValue(1.f);
+                    cabsimFading = true;
+                }
+                next->process(cabsimInplaceBuffer, cabsimFadeBuffer, numSamples);
+                for (uint32_t i = 0; i < numSamples; ++i)
+                {
+                    const float t = cabsimFadeSmoother.next();
+                    out[i] = out[i] * (1.f - t) + cabsimFadeBuffer[i] * t;
+                }
+                if (cabsimFadeSmoother.getCurrentValue() >= 1.f - 1e-5f)
+                {
+                    cabsimOld.store(cabsim);
+                    cabsim = next;
+                    cabsimNext.store(nullptr);
+                    cabsimFading = false;
+                }
+            }
             activeConvolver.store(false);
 
             // cabsim smooth bypass and -12dB compensation
@@ -1145,8 +1390,10 @@ the_end:
     {
         delete[] bypassInplaceBuffer;
         delete[] cabsimInplaceBuffer;
+        delete[] cabsimFadeBuffer;
         bypassInplaceBuffer = new float[newBufferSize];
         cabsimInplaceBuffer = new float[newBufferSize];
+        cabsimFadeBuffer = new float[newBufferSize];
     }
 
    /**
@@ -1169,6 +1416,7 @@ the_end:
 
         bypassGain.setSampleRate(newSampleRate);
         cabsimGain.setSampleRate(newSampleRate);
+        cabsimFadeSmoother.setSampleRate(newSampleRate);
         param1.setSampleRate(newSampleRate);
         param2.setSampleRate(newSampleRate);
         paramFirstRun = true;

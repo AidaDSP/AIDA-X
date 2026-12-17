@@ -92,6 +92,15 @@ enum Parameters {
     kParameterModelInputSize,
     kParameterMeterIn,
     kParameterMeterOut,
+    kParameterIR1Dist,
+    kParameterIR1Pos,
+    kParameterIR1Angle,
+    kParameterIR2Dist,
+    kParameterIR2Pos,
+    kParameterIR2Angle,
+    kParameterIRMicBlend,
+    kParameterIRMic1Type,
+    kParameterIRMic2Type,
     kParameterCount
 };
 
@@ -136,6 +145,14 @@ static ParameterEnumerationValue kModelInSize[4] = {
     { 3.f, "WITH 2 PARAMS" }
 };
 
+static ParameterEnumerationValue kIRMicTypes[] = {
+    { 0.f, "None" },
+    { 1.f, "SM57" },
+    { 2.f, "R121" },
+    { 3.f, "AKG414" },
+    { 4.f, "Other" },
+};
+
 static const Parameter kParameters[] = {
     { kParameterIsAutomatable, "ANTIALIASING", "ANTIALIASING", "%", 66.216f, 0.f, 100.f, },
     { kParameterIsAutomatable, "INPUT", "PREGAIN", "dB", 0.f, -12.f, 12.f, },
@@ -161,6 +178,15 @@ static const Parameter kParameters[] = {
     { kParameterIsOutput, "Model Input Size", "ModelInSize", "", 0.f, 0.f, 3.f, ARRAY_SIZE(kModelInSize), kModelInSize },
     { kParameterIsOutput, "Meter In", "MeterIn", "dB", 0.f, 0.f, 2.f, },
     { kParameterIsOutput, "Meter Out", "MeterOut", "dB", 0.f, 0.f, 2.f, },
+    { kParameterIsAutomatable, "IR Mic 1 Distance", "IR1Dist", "", 0.5f, 0.f, 1.f, },
+    { kParameterIsAutomatable, "IR Mic 1 Position", "IR1Pos", "", 0.5f, 0.f, 1.f, },
+    { kParameterIsAutomatable, "IR Mic 1 Angle", "IR1Angle", "", 0.5f, 0.f, 1.f, },
+    { kParameterIsAutomatable, "IR Mic 2 Distance", "IR2Dist", "", 0.5f, 0.f, 1.f, },
+    { kParameterIsAutomatable, "IR Mic 2 Position", "IR2Pos", "", 0.5f, 0.f, 1.f, },
+    { kParameterIsAutomatable, "IR Mic 2 Angle", "IR2Angle", "", 0.5f, 0.f, 1.f, },
+    { kParameterIsAutomatable, "IR Mic Blend", "IRBlend", "", 0.f, 0.f, 1.f, },
+    { kParameterIsOutput, "IR Mic 1 Type", "IRMic1Type", "", 0.f, 0.f, 4.f, ARRAY_SIZE(kIRMicTypes), kIRMicTypes },
+    { kParameterIsOutput, "IR Mic 2 Type", "IRMic2Type", "", 0.f, 0.f, 4.f, ARRAY_SIZE(kIRMicTypes), kIRMicTypes },
 };
 
 static constexpr const uint kNumParameters = ARRAY_SIZE(kParameters);
