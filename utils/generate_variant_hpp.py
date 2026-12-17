@@ -41,7 +41,7 @@ for layer_types, hidden_sizes, num_layers in recurrent_configs:
                 layers = []
                 for l in range(num_layers):
                     in_dim = input_size if l == 0 else hidden_size
-                    layers.append(f'RTNeural::{layer_type}LayerT<float, {in_dim}, {hidden_size}, RTNeural::SampleRateCorrectionMode::None, FastMathsProvider>')
+                    layers.append(f'RTNeural::{layer_type}LayerT<float, {in_dim}, {hidden_size}, RTNeural::SampleRateCorrectionMode::CubicInterp, FastMathsProvider>')
 
                 layers.append(f'RTNeural::DenseT<float, {hidden_size}, 1>')
                 layers_str = ', '.join(layers)
@@ -221,6 +221,42 @@ inline int model_warmup_samples (const nlohmann::json& model_json) {
         return ModelType::warmup_samples;
     else
         return (ModelType::input_size == 1 && recurrent_model_has_initial_state (model_json)) ? 0 : LEGACY_RECURRENT_WARMUP_SAMPLES;
+}
+
+template <typename Layer, typename = void>
+struct has_prepare_float : std::false_type {};
+
+template <typename Layer>
+struct has_prepare_float<Layer, std::void_t<decltype(std::declval<Layer&>().prepare(std::declval<float>()))>> : std::true_type {};
+
+template <typename Layer>
+inline void prepare_layer_samplerate (Layer& layer, float delaySamples) {
+    if constexpr (has_prepare_float<Layer>::value)
+        layer.prepare (delaySamples);
+}
+
+template <typename ModelType>
+struct model_num_layers : std::integral_constant<std::size_t, 0> {};
+
+template <typename T, int in_size, int out_size, typename... Layers>
+struct model_num_layers<RTNeural::ModelT<T, in_size, out_size, Layers...>>
+    : std::integral_constant<std::size_t, sizeof...(Layers)> {};
+
+template <typename ModelType, std::size_t... Is>
+inline void prepare_layers_samplerate (ModelType& model, float delaySamples, std::index_sequence<Is...>) {
+    (prepare_layer_samplerate (model.template get<Is>(), delaySamples), ...);
+}
+
+/** Configures sample-rate correction (Cubic Lagrange interpolation) on recurrent layers
+    whenever the host sample rate exceeds the model's native training sample rate. */
+template <typename ModelType>
+inline void prepare_model_samplerate (ModelType& model, double hostSampleRate, double modelSampleRate) {
+    if constexpr (! std::is_same_v<ModelType, NullModel> && ! is_wavenet_model_v<ModelType>) {
+        const float delaySamples = (modelSampleRate > 0.0 && hostSampleRate > modelSampleRate)
+            ? static_cast<float> (hostSampleRate / modelSampleRate)
+            : 1.0f;
+        prepare_layers_samplerate (model, delaySamples, std::make_index_sequence<model_num_layers<ModelType>::value>{});
+    }
 }
 
 """

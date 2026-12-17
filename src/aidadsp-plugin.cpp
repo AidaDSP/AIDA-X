@@ -136,6 +136,7 @@ struct DynamicModel {
     float input_gain;
     float output_gain;
     int warmup_samples; /* Samples of silence to run after reset(), see model_warmup_samples() */
+    double model_samplerate = 0.0; /* Native sample rate from the model file, 0 if it does not state one */
 };
 
 // --------------------------------------------------------------------------------------------------------------------
@@ -720,18 +721,28 @@ protected:
         }
 
         std::unique_ptr<DynamicModel> newmodel = std::make_unique<DynamicModel>();
+        if (model_json.contains("samplerate") && model_json["samplerate"].is_number())
+            newmodel->model_samplerate = model_json["samplerate"].get<double>();
+        else if (model_json.contains("sample_rate") && model_json["sample_rate"].is_number())
+            newmodel->model_samplerate = model_json["sample_rate"].get<double>();
+        else if (model_json.contains("metadata") && model_json["metadata"].is_object()
+                 && model_json["metadata"].contains("samplerate") && model_json["metadata"]["samplerate"].is_number())
+            newmodel->model_samplerate = model_json["metadata"]["samplerate"].get<double>();
+
+        const double host_sr = getSampleRate();
 
         try {
             if (! custom_model_creator (model_json, newmodel->variant))
                 throw std::runtime_error ("Unable to identify a known model architecture!");
 
             std::visit (
-                [&model_json, &newmodel] (auto&& custom_model)
+                [&model_json, &newmodel, host_sr] (auto&& custom_model)
                 {
                     using ModelType = std::decay_t<decltype (custom_model)>;
                     if constexpr (! std::is_same_v<ModelType, NullModel>)
                     {
                         load_model (custom_model, model_json);
+                        prepare_model_samplerate (custom_model, host_sr, newmodel->model_samplerate);
                         custom_model.reset();
                     }
                     newmodel->warmup_samples = model_warmup_samples<ModelType> (model_json);
@@ -1145,6 +1156,16 @@ the_end:
     void sampleRateChanged(const double newSampleRate) override
     {
         aida.setSampleRate(parameters, newSampleRate);
+
+        if (DynamicModel* const activeModel = model)
+        {
+            std::visit (
+                [newSampleRate, sr = activeModel->model_samplerate] (auto&& custom_model)
+                {
+                    prepare_model_samplerate (custom_model, newSampleRate, sr);
+                },
+                activeModel->variant);
+        }
 
         bypassGain.setSampleRate(newSampleRate);
         cabsimGain.setSampleRate(newSampleRate);
