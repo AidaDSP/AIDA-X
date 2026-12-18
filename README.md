@@ -110,11 +110,13 @@ The plugin format support together with the custom GUI is made with [DPF](https:
 
 Impulse Response handling is done with the help of a custom fork of [FFTConvolver](https://github.com/falkTX/FFTConvolver.git), together with [r8brain-free-src](https://github.com/avaneev/r8brain-free-src.git) for runtime audio file resampling.
 
-#### Generate json models ####
+#### Model Training & Academic References ####
 
-This implies neural network training. Please follow:
+For neural network training, model architectures (Recurrent / WaveNet), and related academic references, see [aida-x-train](https://github.com/AidaDSP/aida-x-train).
 
-- [AIDA-X Model Trainer.ipynb](https://colab.research.google.com/github/AidaDSP/Automated-GuitarAmpModelling/blob/aidadsp_devel/AIDA_X_Model_Trainer.ipynb)
+Multi-position cabinet IRs (`src/SpatialIRGrid.hpp`) are interpolated trilinearly in the time domain across `(Distance, Position, Angle)`, designed for pre-aligned swept-sine IR captures measured following:
+
+- Angelo Farina, *"Simultaneous Measurement of Impulse Response and Distortion with a Swept-Sine Technique"*, AES 108th Convention, Paris, Feb. 2000, Preprint 5093.
 
 ### Building ###
 
