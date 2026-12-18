@@ -318,6 +318,8 @@ class AidaDSPLoaderPlugin : public Plugin
     float parameters[kNumParameters];
     LinearValueSmoother param1;
     LinearValueSmoother param2;
+    LinearValueSmoother dcBlockerFcSmoother;
+    float lastDcBlockerFc = 35.0f;
     bool enabledLPF = true;
     bool enabledDC = true;
     bool isStereoAU = false;
@@ -424,11 +426,15 @@ public:
 
         cabsimFadeSmoother.setTimeConstant(0.015f);
 
-        param1.setTimeConstant(0.1f);
+        param1.setTimeConstant(0.15f);
         param1.setTargetValue(parameters[kParameterPARAM1]);
 
-        param2.setTimeConstant(0.1f);
+        param2.setTimeConstant(0.15f);
         param2.setTargetValue(parameters[kParameterPARAM2]);
+
+        dcBlockerFcSmoother.setTimeConstant(0.15f);
+        dcBlockerFcSmoother.setTargetValue(35.0f);
+        dcBlockerFcSmoother.clearToTargetValue();
 
         // initialize
         bufferSizeChanged(getBufferSize());
@@ -1181,6 +1187,10 @@ protected:
 
             param1.clearToTargetValue();
             param2.clearToTargetValue();
+            dcBlockerFcSmoother.setTargetValue(35.0f);
+            dcBlockerFcSmoother.clearToTargetValue();
+            lastDcBlockerFc = 35.0f;
+            aida.dc_blocker.setFc(35.0f / getSampleRate());
             paramFirstRun = true;
 
             // Pre-buffer to avoid "clicks" during initialization
@@ -1302,9 +1312,27 @@ protected:
             activeModel.store(false);
         }
 
-        // DC blocker filter (highpass)
+        // DC blocker filter (highpass): raise cutoff temporarily while PARAM1/PARAM2 move
+        // to suppress low-frequency RNN fixed-point transients without ducking signal level
         if (enabledDC)
+        {
+            const bool paramsMoving =
+                std::abs(param1.getCurrentValue() - param1.getTargetValue()) > 1e-4f ||
+                std::abs(param2.getCurrentValue() - param2.getTargetValue()) > 1e-4f;
+            dcBlockerFcSmoother.setTargetValue(paramsMoving ? 140.0f : 35.0f);
+
+            float dcFc = dcBlockerFcSmoother.getCurrentValue();
+            for (uint32_t i = 0; i < numSamples; ++i)
+                dcFc = dcBlockerFcSmoother.next();
+
+            if (d_isNotEqual(dcFc, lastDcBlockerFc))
+            {
+                lastDcBlockerFc = dcFc;
+                aida.dc_blocker.setFc(dcFc / getSampleRate());
+            }
+
             applyBiquadFilter(aida.dc_blocker, out, numSamples);
+        }
 
         // Cabinet convolution
         if (cabsim != nullptr)
@@ -1419,6 +1447,8 @@ the_end:
         cabsimFadeSmoother.setSampleRate(newSampleRate);
         param1.setSampleRate(newSampleRate);
         param2.setSampleRate(newSampleRate);
+        dcBlockerFcSmoother.setSampleRate(newSampleRate);
+        lastDcBlockerFc = dcBlockerFcSmoother.getCurrentValue();
         paramFirstRun = true;
 
         meterMaxFrameCount = newSampleRate * 0.016666; // max 60fps
