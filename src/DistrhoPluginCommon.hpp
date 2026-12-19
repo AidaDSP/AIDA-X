@@ -48,19 +48,14 @@ static constexpr const uint32_t kVersionNumber = d_version(1, 1, 1);
 # define AIDAX_WITH_STANDALONE_CONTROLS 0
 #endif
 
-// known and defined in advance
-static constexpr const uint kPedalWidth = 900;
-static constexpr const uint kPedalHeight = 318;
-#ifndef MOD_BUILD
-static constexpr const uint kPedalMargin = 20;
-static constexpr const uint kPedalMarginTop = 40;
-#else
+// Comp 3 16:9 boutique amp-head stage dimensions
+static constexpr const uint kPedalWidth = 1280;
+static constexpr const uint kPedalHeight = 720;
 static constexpr const uint kPedalMargin = 0;
 static constexpr const uint kPedalMarginTop = 0;
-#endif
 
-#define DISTRHO_UI_DEFAULT_WIDTH  (kPedalWidth + kPedalMargin * 2)
-#define DISTRHO_UI_DEFAULT_HEIGHT (kPedalHeight + kPedalMargin + kPedalMarginTop)
+#define DISTRHO_UI_DEFAULT_WIDTH  1280
+#define DISTRHO_UI_DEFAULT_HEIGHT 720
 
 static constexpr const char* const kDefaultModelName = "tw40_california_clean.json";
 static constexpr const char* const kDefaultCabinetName = "V30-P2-audix-i5.wav";
