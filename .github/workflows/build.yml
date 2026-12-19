@@ -1,13 +1,16 @@
 name: build
 
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
 
 jobs:
   linux:
     strategy:
       matrix:
         target: [linux-arm64, linux-armhf, linux-riscv64, linux-x86_64]
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,7 +28,7 @@ jobs:
     strategy:
       matrix:
         target: [macos-universal-10.15]
-    runs-on: macos-13
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
         with:
