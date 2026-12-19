@@ -114,22 +114,26 @@ endif()
 target_link_libraries(AIDA-X PUBLIC RTNeural ${CMAKE_THREAD_LIBS_INIT} ${CMAKE_OPTIONAL_LIBATOMIC})
 target_link_libraries(AIDA-X-Standalone PUBLIC RTNeural ${CMAKE_THREAD_LIBS_INIT} ${CMAKE_OPTIONAL_LIBATOMIC})
 
-# convert data into code
+# convert data into code (single custom target avoids parallel res2c race between AIDA-X and AIDA-X-Standalone)
 add_custom_command(
-  PRE_BUILD
   COMMAND ${CMAKE_SOURCE_DIR}/modules/dpf/utils/res2c.py Files ${CMAKE_SOURCE_DIR}/files ${CMAKE_BINARY_DIR}
-  MAIN_DEPENDENCY ${CMAKE_SOURCE_DIR}/files
-  OUTPUT Files.cpp
+  DEPENDS ${CMAKE_SOURCE_DIR}/files
+  OUTPUT ${CMAKE_BINARY_DIR}/Files.cpp
   WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
 )
 
 add_custom_command(
-  PRE_BUILD
   COMMAND ${CMAKE_SOURCE_DIR}/modules/dpf/utils/res2c.py Graphics ${CMAKE_SOURCE_DIR}/graphics/png ${CMAKE_BINARY_DIR}
-  MAIN_DEPENDENCY ${CMAKE_SOURCE_DIR}/graphics
-  OUTPUT Graphics.cpp
+  DEPENDS ${CMAKE_SOURCE_DIR}/graphics
+  OUTPUT ${CMAKE_BINARY_DIR}/Graphics.cpp
   WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
 )
+
+add_custom_target(AIDA-X-Resources
+  DEPENDS ${CMAKE_BINARY_DIR}/Files.cpp ${CMAKE_BINARY_DIR}/Graphics.cpp
+)
+add_dependencies(AIDA-X AIDA-X-Resources)
+add_dependencies(AIDA-X-Standalone AIDA-X-Resources)
 
 # set up extra standalone details
 set_target_properties(AIDA-X-Standalone-jack PROPERTIES OUTPUT_NAME "AIDA-X")

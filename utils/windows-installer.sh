@@ -36,8 +36,7 @@ export WINEPREFIX="${pkgdir}"
 # download and install innosetup
 
 if [ ! -f "${dlfile}" ]; then
-    # FIXME proper dl version
-    curl -L https://jrsoftware.org/download.php/is.exe?site=2 -o "${dlfile}"
+    curl -fL "https://github.com/jrsoftware/issrc/releases/download/is-6_0_5/innosetup-6.0.5.exe" -o "${dlfile}"
 fi
 
 if [ ! -d "${drivec}" ]; then
