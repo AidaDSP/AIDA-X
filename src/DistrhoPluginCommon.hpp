@@ -9,8 +9,8 @@
 
 #include "DistrhoDetails.hpp"
 
-static constexpr const char* const kVersionString = "v1.1.0";
-static constexpr const uint32_t kVersionNumber = d_version(1, 1, 0);
+static constexpr const char* const kVersionString = "v1.1.1";
+static constexpr const uint32_t kVersionNumber = d_version(1, 1, 1);
 
 #define DISTRHO_PLUGIN_BRAND   "AIDA DSP"
 #define DISTRHO_PLUGIN_NAME    "AIDA-X"
