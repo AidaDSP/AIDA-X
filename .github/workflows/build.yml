@@ -19,6 +19,7 @@ jobs:
         with:
           dpf_path: ./modules/dpf
           lto: true
+          extraargs: -DCMAKE_POLICY_VERSION_MINIMUM=3.5
           pawpaw: true
           target: ${{ matrix.target }}
 
@@ -37,6 +38,7 @@ jobs:
         with:
           dpf_path: ./modules/dpf
           lto: true
+          extraargs: -DCMAKE_POLICY_VERSION_MINIMUM=3.5
           pawpaw: true
           target: ${{ matrix.target }}
 
@@ -52,6 +54,7 @@ jobs:
       - uses: distrho/dpf-cmake-action@v1
         with:
           dpf_path: ./modules/dpf
+          extraargs: -DCMAKE_POLICY_VERSION_MINIMUM=3.5
           pawpaw: true
           target: ${{ matrix.target }}
       - uses: actions/upload-artifact@v4
