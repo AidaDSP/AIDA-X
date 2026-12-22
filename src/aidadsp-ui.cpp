@@ -1038,17 +1038,13 @@ protected:
             const char* suffix[3] = { "DIST", "POS", "ANG" };
             char lbl[24];
             for (int i = 0; i < 7; ++i) {
-                bool locked = false;
-                if (i < 3) {
+                if (i < 3)
                     std::snprintf(lbl, sizeof(lbl), "%s %s", mic1Name, suffix[i]);
-                    locked = (mic1Idx <= 0);
-                } else if (i < 6) {
+                else if (i < 6)
                     std::snprintf(lbl, sizeof(lbl), "%s %s", mic2Name, suffix[i - 3]);
-                    locked = (mic2Idx <= 0);
-                } else {
+                else
                     std::snprintf(lbl, sizeof(lbl), "BLEND");
-                    locked = (mic2Idx <= 0);
-                }
+                const bool locked = cabTrimLocked(i);
                 drawSliderBox(cabTrimRects[i], Comp3::kCabTrims[i].param, lbl, locked);
             }
         }
@@ -1102,6 +1098,20 @@ protected:
 
    /* -----------------------------------------------------------------------------------------------------------------
     * Input handling */
+
+    // CAB SIM slider i: 0-2 mic 1 DIST/POS/ANG, 3-5 mic 2 DIST/POS/ANG, 6 BLEND.
+    // Locked when its mic is not loaded or when that axis has a single value in the loaded IR set.
+    bool cabTrimLocked(const int i) const
+    {
+        const bool mic1 = (i < 3);
+        const int micIdx = static_cast<int>(std::round(parameters[mic1 ? kParameterIRMic1Type : kParameterIRMic2Type]));
+        if (micIdx <= 0)
+            return true;
+        if (i >= 6)
+            return false;
+        const unsigned axes = static_cast<unsigned>(std::round(parameters[mic1 ? kParameterIR1Axes : kParameterIR2Axes]));
+        return (axes & (1u << (i % 3))) == 0;
+    }
 
     void setParamWithEdit(Parameters p, float plain)
     {
@@ -1286,12 +1296,9 @@ protected:
                 }
             }
         } else {
-            const int mic1Idx = static_cast<int>(std::round(parameters[kParameterIRMic1Type]));
-            const int mic2Idx = static_cast<int>(std::round(parameters[kParameterIRMic2Type]));
             for (int i = 0; i < 7; ++i) {
                 if (cabTrimRects[i].contains(x, y)) {
-                    const bool locked = (i < 3) ? (mic1Idx <= 0) : (mic2Idx <= 0);
-                    if (locked)
+                    if (cabTrimLocked(i))
                         return true;
                     const Parameters p = Comp3::kCabTrims[i].param;
                     const float norm = Comp3::clamp01((x - cabTrimRects[i].x) / cabTrimRects[i].w);
