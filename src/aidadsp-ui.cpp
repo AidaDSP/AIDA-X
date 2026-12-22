@@ -130,6 +130,16 @@ static const TrimSpec kTrims[5] = {
     { kParameterINLPF,      "AA FILTER" },
 };
 
+static const TrimSpec kCabTrims[7] = {
+    { kParameterIR1Dist,    "M1 DIST" },
+    { kParameterIR1Pos,     "M1 POS" },
+    { kParameterIR1Angle,   "M1 ANG" },
+    { kParameterIR2Dist,    "M2 DIST" },
+    { kParameterIR2Pos,     "M2 POS" },
+    { kParameterIR2Angle,   "M2 ANG" },
+    { kParameterIRMicBlend, "BLEND" },
+};
+
 struct SectionHeader {
     const char* label;
     float xFrac;
@@ -199,6 +209,15 @@ static void formatParamReadout(char* buf, size_t n, Parameters p, float val, boo
             std::snprintf(buf, n, "OFF");
         else
             std::snprintf(buf, n, "%.0f%%", val);
+        break;
+    case kParameterIR1Dist:
+    case kParameterIR1Pos:
+    case kParameterIR1Angle:
+    case kParameterIR2Dist:
+    case kParameterIR2Pos:
+    case kParameterIR2Angle:
+    case kParameterIRMicBlend:
+        std::snprintf(buf, n, "%.0f%%", val * 100.f);
         break;
     case kParameterPARAM1:
     case kParameterPARAM2:
@@ -283,10 +302,13 @@ class AidaDSPLoaderUI : public UI
     Comp3::Rect knobRects[9];
     Comp3::Rect switchRects[3];
     Comp3::Rect trimRects[5];
+    Comp3::Rect cabTrimRects[7];
+    Comp3::Rect footerTabFineRect, footerTabCabRect;
+    int footerTab = 0; // 0 = FINE-TUNE, 1 = CAB GRID
     float stageScale = 1.f;
 
     // Drag & hover state
-    int dragKind = 0; // 0=none, 1=knob, 2=trim
+    int dragKind = 0; // 0=none, 1=knob, 2=trim, 3=cabTrim
     int dragIndex = -1;
     float dragStartY = 0.f;
     float dragStartX = 0.f;
@@ -489,14 +511,25 @@ protected:
             switchRects[i] = { scx - swW * 0.5f, controlCy - swH * 0.5f, swW, swH };
         }
 
-        // Bottom footer: EQ fine-tune sliders
-        const float trimStart = bottomBar.x + 20.f * stageScale;
+        // Bottom tabbed footer: EQ / CAB SIM
+        const float tabH = bottomBar.h - 24.f * stageScale;
+        const float tabY = bottomBar.y + (bottomBar.h - tabH) * 0.5f;
+        footerTabFineRect = { bottomBar.x + 14.f * stageScale, tabY, 74.f * stageScale, tabH };
+        footerTabCabRect  = { footerTabFineRect.right() + 6.f * stageScale, tabY, 72.f * stageScale, tabH };
+
+        const float trimStart = footerTabCabRect.right() + 20.f * stageScale;
         const float trimY = bottomBar.y + 10.f * stageScale;
         const float trimH = bottomBar.h - 20.f * stageScale;
         const float trimW = 192.f * stageScale;
         const float trimGap = 22.f * stageScale;
         for (int i = 0; i < 5; ++i) {
             trimRects[i] = { trimStart + i * (trimW + trimGap), trimY, trimW, trimH };
+        }
+
+        const float cabTrimW = 136.f * stageScale;
+        const float cabTrimGap = 16.f * stageScale;
+        for (int i = 0; i < 7; ++i) {
+            cabTrimRects[i] = { trimStart + i * (cabTrimW + cabTrimGap), trimY, cabTrimW, trimH };
         }
 
        #if AIDAX_WITH_STANDALONE_CONTROLS
@@ -949,7 +982,7 @@ protected:
         for (int i = 0; i < 9; ++i)
             drawKnob(i);
 
-        // Zone 4: Bottom bar (EQ fine-tune)
+        // Zone 4: Bottom tabbed bar (FINE-TUNE / CAB GRID)
         beginPath();
         rect(bottomBar.x, bottomBar.y, bottomBar.w, bottomBar.h);
         fillColor(Comp3::kFooterCharcoal);
@@ -961,9 +994,49 @@ protected:
         strokeColor(Comp3::kBarBorder);
         stroke();
 
-        for (int i = 0; i < 5; ++i) {
-            const bool locked = (i < 4) && !eqActive;
-            drawSliderBox(trimRects[i], Comp3::kTrims[i].param, Comp3::kTrims[i].label, locked);
+        auto drawFooterTab = [&](const Comp3::Rect& r, const char* label, bool active) {
+            beginPath();
+            roundedRect(r.x, r.y, r.w, r.h, 4.f * stageScale);
+            fillColor(active ? Comp3::kPillActiveOlive : Comp3::kSlotRecess);
+            fill();
+            strokeWidth(1.f * stageScale);
+            strokeColor(active ? Comp3::kAcidLime : Comp3::kSlotBorder);
+            stroke();
+            fontFaceId(fonts.barlowB);
+            fontSize(10.5f * stageScale);
+            fillColor(active ? Comp3::kIvory : Comp3::kMuted);
+            textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
+            text(r.cx(), r.cy(), label, nullptr);
+        };
+        drawFooterTab(footerTabFineRect, "EQ",     footerTab == 0);
+        drawFooterTab(footerTabCabRect,  "CAB SIM", footerTab == 1);
+
+        if (footerTab == 0) {
+            for (int i = 0; i < 5; ++i) {
+                const bool locked = (i < 4) && !eqActive;
+                drawSliderBox(trimRects[i], Comp3::kTrims[i].param, Comp3::kTrims[i].label, locked);
+            }
+        } else {
+            const int mic1Idx = static_cast<int>(std::round(parameters[kParameterIRMic1Type]));
+            const int mic2Idx = static_cast<int>(std::round(parameters[kParameterIRMic2Type]));
+            const char* mic1Name = (mic1Idx > 0 && mic1Idx < static_cast<int>(ARRAY_SIZE(kIRMicTypes))) ? kIRMicTypes[mic1Idx].label : "M1";
+            const char* mic2Name = (mic2Idx > 0 && mic2Idx < static_cast<int>(ARRAY_SIZE(kIRMicTypes))) ? kIRMicTypes[mic2Idx].label : "M2";
+            const char* suffix[3] = { "DIST", "POS", "ANG" };
+            char lbl[24];
+            for (int i = 0; i < 7; ++i) {
+                bool locked = false;
+                if (i < 3) {
+                    std::snprintf(lbl, sizeof(lbl), "%s %s", mic1Name, suffix[i]);
+                    locked = (mic1Idx <= 0);
+                } else if (i < 6) {
+                    std::snprintf(lbl, sizeof(lbl), "%s %s", mic2Name, suffix[i - 3]);
+                    locked = (mic2Idx <= 0);
+                } else {
+                    std::snprintf(lbl, sizeof(lbl), "BLEND");
+                    locked = (mic2Idx <= 0);
+                }
+                drawSliderBox(cabTrimRects[i], Comp3::kCabTrims[i].param, lbl, locked);
+            }
         }
     }
 
@@ -1014,6 +1087,8 @@ protected:
                 editParameter(Comp3::kKnobs[dragIndex].param, false);
             else if (dragKind == 2 && dragIndex >= 0)
                 editParameter(Comp3::kTrims[dragIndex].param, false);
+            else if (dragKind == 3 && dragIndex >= 0)
+                editParameter(Comp3::kCabTrims[dragIndex].param, false);
             dragKind = 0;
             dragIndex = -1;
             return true;
@@ -1061,6 +1136,10 @@ protected:
             }
         }
 
+        // Footer tabs
+        if (footerTabFineRect.contains(x, y)) { footerTab = 0; repaint(); return true; }
+        if (footerTabCabRect.contains(x, y))  { footerTab = 1; repaint(); return true; }
+
         // Knobs (drag + double-click reset)
         const uint8_t modelDim = static_cast<uint8_t>(std::round(parameters[kParameterModelInputSize]));
         for (int i = 0; i < 9; ++i) {
@@ -1084,23 +1163,46 @@ protected:
             }
         }
 
-        // Bottom trim sliders
-        const bool eqActive = parameters[kParameterEQBYPASS] < 0.5f;
-        for (int i = 0; i < 5; ++i) {
-            if (trimRects[i].contains(x, y)) {
-                if (i < 4 && !eqActive)
+        // Bottom trim sliders (tab 0 = EQ, tab 1 = CAB SIM)
+        if (footerTab == 0) {
+            const bool eqActive = parameters[kParameterEQBYPASS] < 0.5f;
+            for (int i = 0; i < 5; ++i) {
+                if (trimRects[i].contains(x, y)) {
+                    if (i < 4 && !eqActive)
+                        return true;
+                    const Parameters p = Comp3::kTrims[i].param;
+                    const float norm = Comp3::clamp01((x - trimRects[i].x) / trimRects[i].w);
+                    dragKind = 2;
+                    dragIndex = i;
+                    dragStartX = x;
+                    dragStartNorm = norm;
+                    parameters[p] = Comp3::fromNorm(p, norm);
+                    editParameter(p, true);
+                    setParameterValue(p, parameters[p]);
+                    repaint();
                     return true;
-                const Parameters p = Comp3::kTrims[i].param;
-                const float norm = Comp3::clamp01((x - trimRects[i].x) / trimRects[i].w);
-                dragKind = 2;
-                dragIndex = i;
-                dragStartX = x;
-                dragStartNorm = norm;
-                parameters[p] = Comp3::fromNorm(p, norm);
-                editParameter(p, true);
-                setParameterValue(p, parameters[p]);
-                repaint();
-                return true;
+                }
+            }
+        } else {
+            const int mic1Idx = static_cast<int>(std::round(parameters[kParameterIRMic1Type]));
+            const int mic2Idx = static_cast<int>(std::round(parameters[kParameterIRMic2Type]));
+            for (int i = 0; i < 7; ++i) {
+                if (cabTrimRects[i].contains(x, y)) {
+                    const bool locked = (i < 3) ? (mic1Idx <= 0) : (mic2Idx <= 0);
+                    if (locked)
+                        return true;
+                    const Parameters p = Comp3::kCabTrims[i].param;
+                    const float norm = Comp3::clamp01((x - cabTrimRects[i].x) / cabTrimRects[i].w);
+                    dragKind = 3;
+                    dragIndex = i;
+                    dragStartX = x;
+                    dragStartNorm = norm;
+                    parameters[p] = Comp3::fromNorm(p, norm);
+                    editParameter(p, true);
+                    setParameterValue(p, parameters[p]);
+                    repaint();
+                    return true;
+                }
             }
         }
 
@@ -1125,6 +1227,16 @@ protected:
         if (dragKind == 2 && dragIndex >= 0) {
             const Parameters p = Comp3::kTrims[dragIndex].param;
             const auto& r = trimRects[dragIndex];
+            const float norm = Comp3::clamp01((x - r.x) / r.w);
+            const float val = Comp3::fromNorm(p, norm);
+            parameters[p] = val;
+            setParameterValue(p, val);
+            repaint();
+            return true;
+        }
+        if (dragKind == 3 && dragIndex >= 0) {
+            const Parameters p = Comp3::kCabTrims[dragIndex].param;
+            const auto& r = cabTrimRects[dragIndex];
             const float norm = Comp3::clamp01((x - r.x) / r.w);
             const float val = Comp3::fromNorm(p, norm);
             parameters[p] = val;
