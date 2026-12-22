@@ -83,7 +83,6 @@ dpf_add_plugin(AIDA-X-Standalone
   FILES_UI
     Fonts.cpp
     Graphics.cpp
-    modules/dpf-widgets/opengl/Blendish.cpp
     src/aidadsp-ui.cpp)
 
 target_compile_definitions(dgl-opengl PUBLIC

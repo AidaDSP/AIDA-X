@@ -47,8 +47,7 @@ FILES_DSP = \
 FILES_UI  = \
 	aidadsp-ui.cpp \
 	Fonts.cpp \
-	Graphics.cpp \
-	Blendish.cpp
+	Graphics.cpp
 
 ifeq ($(WINDOWS),true)
 FILES_UI += ax.rc
