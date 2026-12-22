@@ -1198,7 +1198,7 @@ protected:
         // File slots
         if (modelSlotRect.contains(x, y)) {
             fileLoaderMode = kFileLoaderModel;
-            requestStateFile("json", lastDirModel, "Open AidaDSP model json");
+            requestStateFile("json", lastDirModel, "Open AIDA-X model (.aidax)");
             return true;
         }
         if (cabSlotRect.contains(x, y)) {
