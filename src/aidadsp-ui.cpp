@@ -205,7 +205,7 @@ static void formatParamReadout(char* buf, size_t n, Parameters p, float val, boo
         if (d_isZero(val))
             std::snprintf(buf, n, "OFF");
         else
-            std::snprintf(buf, n, "%.0f%%", val);
+            std::snprintf(buf, n, "%.2f%%", val);
         break;
     case kParameterIR1Dist:
     case kParameterIR1Pos:
