@@ -12,10 +12,6 @@
 #include "Fonts.hpp"
 #include "Graphics.hpp"
 
-#if AIDAX_WITH_STANDALONE_CONTROLS
-# include "Blendish.hpp"
-#endif
-
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -248,16 +244,9 @@ static inline float meterNormFromDb(float db) {
 enum ButtonIds {
     kButtonLoadModel = 1001,
     kButtonLoadCabinet,
-   #if AIDAX_WITH_STANDALONE_CONTROLS
-    kButtonEnableMicInput,
-   #endif
 };
 
 class AidaDSPLoaderUI : public UI
-#if AIDAX_WITH_STANDALONE_CONTROLS
-                      , public BlendishComboBox::Callback
-                      , public BlendishToolButton::Callback
-#endif
 {
     float parameters[kParameterCount];
 
@@ -320,11 +309,11 @@ class AidaDSPLoaderUI : public UI
     int lastClickKnob = -1;
 
    #if AIDAX_WITH_STANDALONE_CONTROLS
-    bool enableInputSupported = false;
+    bool standaloneAudioControls = false;
     bool enableInputEnabled = false;
-    ScopedPointer<BlendishSubWidgetSharedContext> blendishParent;
-    ScopedPointer<BlendishToolButton> enableInputButton;
-    ScopedPointer<BlendishComboBox> bufferSizeComboBox;
+    bool bufMenuOpen = false;
+    int bufMenuHover = -1;
+    Comp3::Rect standalonePillRect;
    #endif
 
 public:
@@ -371,29 +360,9 @@ public:
         loadSharedResources();
 
        #if AIDAX_WITH_STANDALONE_CONTROLS
-        if (isUsingNativeAudio() && supportsAudioInput())
-        {
-            enableInputSupported = true;
-            blendishParent = new BlendishSubWidgetSharedContext(this);
-            blendishParent->setSize(DISTRHO_UI_DEFAULT_WIDTH, DISTRHO_UI_DEFAULT_HEIGHT);
-
-            enableInputButton = new BlendishToolButton(blendishParent);
-            enableInputButton->setCallback(this);
-            enableInputButton->setId(kButtonEnableMicInput);
-            enableInputButton->setLabel("Enable Audio Input");
-
-            if (supportsBufferSizeChanges())
-            {
-                bufferSizeComboBox = new BlendishComboBox(blendishParent);
-                bufferSizeComboBox->setCallback(this);
-                bufferSizeComboBox->setDefaultLabel("Buffer Size: " + String(getBufferSize()));
-                bufferSizeComboBox->addMenuItem("64");
-                bufferSizeComboBox->addMenuItem("128");
-                bufferSizeComboBox->addMenuItem("256");
-                bufferSizeComboBox->addMenuItem("512");
-                bufferSizeComboBox->addMenuItem("1024");
-                bufferSizeComboBox->hide();
-            }
+        if (isUsingNativeAudio() && supportsAudioInput()) {
+            standaloneAudioControls = true;
+            enableInputEnabled = isAudioInputEnabled();
         }
        #endif
 
@@ -533,14 +502,10 @@ protected:
         }
 
        #if AIDAX_WITH_STANDALONE_CONTROLS
-        if (blendishParent != nullptr) {
-            blendishParent->setSize(getWidth(), getHeight());
-            const float bx = cabSlotRect.right() + 18.f * stageScale;
-            const float by = topBar.y + (topBar.h - enableInputButton->getHeight()) * 0.5f;
-            enableInputButton->setAbsolutePos(bx, by);
-            if (bufferSizeComboBox != nullptr)
-                bufferSizeComboBox->setAbsolutePos(bx, topBar.y + (topBar.h - bufferSizeComboBox->getHeight()) * 0.5f);
-        }
+        standalonePillRect = { cabSlotRect.right() + 18.f * stageScale,
+                               topBar.y + 10.f * stageScale,
+                               136.f * stageScale,
+                               topBar.h - 20.f * stageScale };
        #endif
     }
 
@@ -860,6 +825,54 @@ protected:
         drawFileSlot(modelSlotRect, "MODEL", modelName, netActive, hoverSlot == 1);
         drawFileSlot(cabSlotRect,   "CABINET IR",    cabinetName, cabActive, hoverSlot == 2);
 
+       #if AIDAX_WITH_STANDALONE_CONTROLS
+        if (standaloneAudioControls) {
+            const bool showBuf = enableInputEnabled && supportsBufferSizeChanges();
+            if (!enableInputEnabled || showBuf) {
+                char bufLabel[32];
+                if (!enableInputEnabled)
+                    std::snprintf(bufLabel, sizeof(bufLabel), "ENABLE INPUT");
+                else
+                    std::snprintf(bufLabel, sizeof(bufLabel), "BUF: %u", getBufferSize());
+
+                beginPath();
+                roundedRect(standalonePillRect.x, standalonePillRect.y,
+                            standalonePillRect.w, standalonePillRect.h, 5.f * stageScale);
+                fillColor(enableInputEnabled ? Comp3::kPillActiveOlive : Comp3::kPillSurface);
+                fill();
+                strokeWidth(1.f * stageScale);
+                strokeColor(enableInputEnabled ? Comp3::kAcidLime : Comp3::kPillBorder);
+                stroke();
+
+                beginPath();
+                circle(standalonePillRect.x + 12.f * stageScale, standalonePillRect.cy(), 3.6f * stageScale);
+                fillColor(enableInputEnabled ? Comp3::kAcidLime : Comp3::kBrass);
+                fill();
+
+                fontFaceId(fonts.barlowB);
+                fontSize(11.f * stageScale);
+                fillColor(enableInputEnabled ? Comp3::kIvory : Comp3::kMuted);
+                textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
+                const float tx = showBuf ? (standalonePillRect.cx() - 2.f * stageScale)
+                                         : (standalonePillRect.cx() + 6.f * stageScale);
+                text(tx, standalonePillRect.cy(), bufLabel, nullptr);
+
+                if (showBuf) {
+                    const float ax = standalonePillRect.right() - 14.f * stageScale;
+                    const float ay = standalonePillRect.cy() - 2.f * stageScale;
+                    const float aw = 4.f * stageScale;
+                    beginPath();
+                    moveTo(ax - aw, ay);
+                    lineTo(ax + aw, ay);
+                    lineTo(ax, ay + 4.5f * stageScale);
+                    closePath();
+                    fillColor(Comp3::kIvory);
+                    fill();
+                }
+            }
+        }
+       #endif
+
        #ifndef MOD_BUILD
         fontFaceId(fonts.mono);
         fontSize(11.f * stageScale);
@@ -1038,6 +1051,52 @@ protected:
                 drawSliderBox(cabTrimRects[i], Comp3::kCabTrims[i].param, lbl, locked);
             }
         }
+
+       #if AIDAX_WITH_STANDALONE_CONTROLS
+        if (standaloneAudioControls && bufMenuOpen) {
+            static constexpr uint32_t kSizes[5] = { 64, 128, 256, 512, 1024 };
+            const uint32_t cur = getBufferSize();
+            const float itemH = 26.f * stageScale;
+            const float menuX = standalonePillRect.x;
+            const float menuY = standalonePillRect.bottom() + 4.f * stageScale;
+            const float menuW = standalonePillRect.w;
+            const float menuH = itemH * 5.f + 4.f * stageScale;
+
+            beginPath();
+            roundedRect(menuX, menuY, menuW, menuH, 5.f * stageScale);
+            fillColor(Comp3::kHeaderCharcoal);
+            fill();
+            strokeWidth(1.f * stageScale);
+            strokeColor(Comp3::kAcidLime);
+            stroke();
+
+            for (int i = 0; i < 5; ++i) {
+                const float iy = menuY + 2.f * stageScale + i * itemH;
+                const bool hovered = (bufMenuHover == i);
+                const bool active = (kSizes[i] == cur);
+                if (hovered) {
+                    beginPath();
+                    roundedRect(menuX + 3.f * stageScale, iy + 1.f * stageScale,
+                                menuW - 6.f * stageScale, itemH - 2.f * stageScale, 3.f * stageScale);
+                    fillColor(Comp3::kPillActiveOlive);
+                    fill();
+                }
+                if (active) {
+                    beginPath();
+                    circle(menuX + 12.f * stageScale, iy + itemH * 0.5f, 3.f * stageScale);
+                    fillColor(Comp3::kAcidLime);
+                    fill();
+                }
+                char itemBuf[16];
+                std::snprintf(itemBuf, sizeof(itemBuf), "%u", kSizes[i]);
+                fontFaceId(fonts.barlowB);
+                fontSize(11.f * stageScale);
+                fillColor((active || hovered) ? Comp3::kIvory : Comp3::kMuted);
+                textAlign(ALIGN_LEFT | ALIGN_MIDDLE);
+                text(menuX + 24.f * stageScale, iy + itemH * 0.5f, itemBuf, nullptr);
+            }
+        }
+       #endif
     }
 
    /* -----------------------------------------------------------------------------------------------------------------
@@ -1083,16 +1142,58 @@ protected:
         const float y = static_cast<float>(ev.pos.getY());
 
         if (!ev.press) {
-            if (dragKind == 1 && dragIndex >= 0)
-                editParameter(Comp3::kKnobs[dragIndex].param, false);
-            else if (dragKind == 2 && dragIndex >= 0)
-                editParameter(Comp3::kTrims[dragIndex].param, false);
-            else if (dragKind == 3 && dragIndex >= 0)
-                editParameter(Comp3::kCabTrims[dragIndex].param, false);
-            dragKind = 0;
-            dragIndex = -1;
+            if (dragKind != 0) {
+                if (dragKind == 1 && dragIndex >= 0)
+                    editParameter(Comp3::kKnobs[dragIndex].param, false);
+                else if (dragKind == 2 && dragIndex >= 0)
+                    editParameter(Comp3::kTrims[dragIndex].param, false);
+                else if (dragKind == 3 && dragIndex >= 0)
+                    editParameter(Comp3::kCabTrims[dragIndex].param, false);
+                dragKind = 0;
+                dragIndex = -1;
+                return true;
+            }
+            return UI::onMouse(ev);
+        }
+
+       #if AIDAX_WITH_STANDALONE_CONTROLS
+        if (standaloneAudioControls && bufMenuOpen) {
+            static constexpr uint32_t kSizes[5] = { 64, 128, 256, 512, 1024 };
+            const float itemH = 26.f * stageScale;
+            const float menuX = standalonePillRect.x;
+            const float menuY = standalonePillRect.bottom() + 4.f * stageScale;
+            const float menuW = standalonePillRect.w;
+            const float menuH = itemH * 5.f + 4.f * stageScale;
+            bufMenuOpen = false;
+            bufMenuHover = -1;
+            if (x >= menuX && x <= menuX + menuW && y >= menuY && y <= menuY + menuH) {
+                const int idx = static_cast<int>((y - (menuY + 2.f * stageScale)) / itemH);
+                if (idx >= 0 && idx < 5)
+                    requestBufferSizeChange(kSizes[idx]);
+                repaint();
+                return true;
+            }
+            if (!standalonePillRect.contains(x, y)) {
+                repaint();
+                return true;
+            }
+            repaint();
             return true;
         }
+        if (standaloneAudioControls && standalonePillRect.contains(x, y)) {
+            if (!isAudioInputEnabled()) {
+                if (supportsAudioInput())
+                    requestAudioInput();
+                enableInputEnabled = isAudioInputEnabled();
+                repaint();
+            } else if (supportsBufferSizeChanges()) {
+                bufMenuOpen = true;
+                bufMenuHover = -1;
+                repaint();
+            }
+            return true;
+        }
+       #endif
 
         // File slots
         if (modelSlotRect.contains(x, y)) {
@@ -1206,7 +1307,7 @@ protected:
             }
         }
 
-        return false;
+        return UI::onMouse(ev);
     }
 
     bool onMotion(const MotionEvent& ev) override
@@ -1245,6 +1346,27 @@ protected:
             return true;
         }
 
+       #if AIDAX_WITH_STANDALONE_CONTROLS
+        if (standaloneAudioControls && bufMenuOpen) {
+            const float itemH = 26.f * stageScale;
+            const float menuX = standalonePillRect.x;
+            const float menuY = standalonePillRect.bottom() + 4.f * stageScale;
+            const float menuW = standalonePillRect.w;
+            const float menuH = itemH * 5.f + 4.f * stageScale;
+            int nextBufHover = -1;
+            if (x >= menuX && x <= menuX + menuW && y >= menuY + 2.f * stageScale && y <= menuY + menuH - 2.f * stageScale) {
+                const int idx = static_cast<int>((y - (menuY + 2.f * stageScale)) / itemH);
+                if (idx >= 0 && idx < 5)
+                    nextBufHover = idx;
+            }
+            if (nextBufHover != bufMenuHover) {
+                bufMenuHover = nextBufHover;
+                repaint();
+            }
+            return true;
+        }
+       #endif
+
         const int nextHover = modelSlotRect.contains(x, y) ? 1 : (cabSlotRect.contains(x, y) ? 2 : 0);
         int nextKnob = -1;
         for (int i = 0; i < 9; ++i) {
@@ -1258,7 +1380,7 @@ protected:
             hoverKnob = nextKnob;
             repaint();
         }
-        return false;
+        return UI::onMotion(ev);
     }
 
     bool onScroll(const ScrollEvent& ev) override
@@ -1324,25 +1446,6 @@ protected:
         repaint();
     }
 
-   #if AIDAX_WITH_STANDALONE_CONTROLS
-    void blendishComboBoxIndexChanged(BlendishComboBox* const comboBox, int) override
-    {
-        const String label(comboBox->getCurrentLabel());
-        comboBox->setCurrentIndex(-1, false);
-        if (requestBufferSizeChange(std::atoi(label)))
-            bufferSizeComboBox->setDefaultLabel("Buffer Size: " + label);
-        blendishParent->repaint();
-    }
-
-    void blendishToolButtonClicked(BlendishToolButton* const widget, int button) override
-    {
-        if (button == kMouseButtonLeft && widget->getId() == kButtonEnableMicInput) {
-            if (supportsAudioInput() && !isAudioInputEnabled())
-                requestAudioInput();
-        }
-    }
-   #endif
-
     void uiIdle() override
     {
         if (resetMetersOnNextIdle) {
@@ -1351,15 +1454,10 @@ protected:
         }
 
        #if AIDAX_WITH_STANDALONE_CONTROLS
-        if (enableInputSupported && enableInputButton != nullptr) {
+        if (standaloneAudioControls) {
             const bool nowEnabled = isAudioInputEnabled();
             if (nowEnabled != enableInputEnabled) {
                 enableInputEnabled = nowEnabled;
-                if (enableInputEnabled) {
-                    enableInputButton->hide();
-                    if (bufferSizeComboBox != nullptr)
-                        bufferSizeComboBox->show();
-                }
                 repaint();
             }
         }
