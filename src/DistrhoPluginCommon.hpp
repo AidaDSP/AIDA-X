@@ -101,6 +101,8 @@ enum Parameters {
     kParameterIRMicBlend,
     kParameterIRMic1Type,
     kParameterIRMic2Type,
+    kParameterIR1Axes,
+    kParameterIR2Axes,
     kParameterCount
 };
 
@@ -187,6 +189,8 @@ static const Parameter kParameters[] = {
     { kParameterIsAutomatable, "IR Mic Blend", "IRBlend", "", 0.f, 0.f, 1.f, },
     { kParameterIsOutput, "IR Mic 1 Type", "IRMic1Type", "", 0.f, 0.f, 4.f, ARRAY_SIZE(kIRMicTypes), kIRMicTypes },
     { kParameterIsOutput, "IR Mic 2 Type", "IRMic2Type", "", 0.f, 0.f, 4.f, ARRAY_SIZE(kIRMicTypes), kIRMicTypes },
+    { kParameterIsOutput|kParameterIsInteger, "IR Mic 1 Axes", "IR1Axes", "", 0.f, 0.f, 7.f, },
+    { kParameterIsOutput|kParameterIsInteger, "IR Mic 2 Axes", "IR2Axes", "", 0.f, 0.f, 7.f, },
 };
 
 static constexpr const uint kNumParameters = ARRAY_SIZE(kParameters);

@@ -956,6 +956,7 @@ protected:
                 parameters[kParameterIR1Pos] = initPos;
                 parameters[kParameterIR1Angle] = initAngle;
                 parameters[kParameterIRMic1Type] = micNameToEnum(spatialIrGrid1.getMicName());
+                parameters[kParameterIR1Axes] = spatialIrGrid1.getAxisMask();
 
                 // Populate Mic 2 from the first companion mic found in the directory
                 int mic2Idx = -1;
@@ -978,11 +979,13 @@ protected:
                     parameters[kParameterIR2Pos] = p2;
                     parameters[kParameterIR2Angle] = a2;
                     parameters[kParameterIRMic2Type] = micNameToEnum(spatialIrGrid2.getMicName());
+                    parameters[kParameterIR2Axes] = spatialIrGrid2.getAxisMask();
                 }
                 else
                 {
                     spatialIrGrid2.clear();
                     parameters[kParameterIRMic2Type] = 0.f;
+                    parameters[kParameterIR2Axes] = 0.f;
                 }
 
                 renderAndSwapSpatialLocked();
@@ -995,6 +998,8 @@ protected:
             spatialAvailableMics.clear();
             parameters[kParameterIRMic1Type] = 0.f;
             parameters[kParameterIRMic2Type] = 0.f;
+            parameters[kParameterIR1Axes] = 0.f;
+            parameters[kParameterIR2Axes] = 0.f;
         }
 
         uint channels;

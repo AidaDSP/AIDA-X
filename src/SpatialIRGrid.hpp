@@ -45,6 +45,12 @@ public:
     size_t getNumFrames() const noexcept { return numFrames; }
     const std::string& getMicName() const noexcept { return micName; }
 
+    // Axes that have more than one value in the loaded set: bit 0 distance, bit 1 position, bit 2 angle
+    unsigned int getAxisMask() const noexcept
+    {
+        return (distances.size() > 1 ? 1u : 0u) | (positions.size() > 1 ? 2u : 0u) | (angles.size() > 1 ? 4u : 0u);
+    }
+
     void clear()
     {
         active = false;
