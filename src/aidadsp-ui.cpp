@@ -21,6 +21,11 @@
 #include <cstdio>
 #include <cstring>
 
+extern "C" {
+unsigned char* dpf_stbi_load_from_memory(const unsigned char* buffer, int len, int* x, int* y, int* comp, int req_comp);
+void dpf_stbi_image_free(void* retval_from_stbi_load);
+}
+
 START_NAMESPACE_DISTRHO
 
 // --------------------------------------------------------------------------------------------------------------------
@@ -49,7 +54,7 @@ static const Color kPillBorder      = rgb(0x3E, 0x3F, 0x39);
 static const Color kPillActiveOlive = rgb(0x2A, 0x39, 0x11);
 static const Color kAcidLime        = rgb(0x9E, 0xF9, 0x02);
 static const Color kSignalWireOlive = rgb(0x5E, 0x84, 0x14);
-static const Color kBaffleInk       = rgb(0x16, 0x24, 0x06);
+static const Color kBaffleInk       = rgb(0x1B, 0x33, 0x0D);
 static const Color kBaffleSubInk    = rgb(0x24, 0x38, 0x07);
 static const Color kMeterGreen      = rgb(0xA4, 0xF4, 0x4D);
 static const Color kMeterYellow     = rgb(0xF4, 0xF1, 0x4D);
@@ -87,15 +92,15 @@ struct KnobSpec {
 };
 
 static const KnobSpec kKnobs[9] = {
-    { kParameterINLEVEL,    "INPUT",    0.2016f, kScaleZeroToTen,  0 },
-    { kParameterPARAM1,     "PARAM 1",  0.2859f, kScaleTicksOnly,  2 },
-    { kParameterPARAM2,     "PARAM 2",  0.3547f, kScaleTicksOnly,  3 },
-    { kParameterBASSGAIN,   "BASS",     0.4844f, kScaleCenterZero, 0 },
-    { kParameterMIDGAIN,    "MID",      0.5531f, kScaleCenterZero, 0 },
-    { kParameterTREBLEGAIN, "TREBLE",   0.6219f, kScaleCenterZero, 0 },
-    { kParameterDEPTH,      "DEPTH",    0.7047f, kScaleTicksOnly,  0 },
-    { kParameterPRESENCE,   "PRESENCE", 0.7734f, kScaleTicksOnly,  0 },
-    { kParameterOUTLEVEL,   "OUTPUT",   0.8578f, kScaleZeroToTen,  0 },
+    { kParameterINLEVEL,    "INPUT",    0.198f, kScaleZeroToTen,  0 },
+    { kParameterPARAM1,     "PARAM 1",  0.285f, kScaleTicksOnly,  2 },
+    { kParameterPARAM2,     "PARAM 2",  0.355f, kScaleTicksOnly,  3 },
+    { kParameterBASSGAIN,   "BASS",     0.542f, kScaleCenterZero, 0 },
+    { kParameterMIDGAIN,    "MID",      0.610f, kScaleCenterZero, 0 },
+    { kParameterTREBLEGAIN, "TREBLE",   0.678f, kScaleCenterZero, 0 },
+    { kParameterDEPTH,      "DEPTH",    0.746f, kScaleTicksOnly,  0 },
+    { kParameterPRESENCE,   "PRESENCE", 0.814f, kScaleTicksOnly,  0 },
+    { kParameterOUTLEVEL,   "OUTPUT",   0.904f, kScaleZeroToTen,  0 },
 };
 
 struct SwitchSpec {
@@ -107,9 +112,9 @@ struct SwitchSpec {
 };
 
 static const SwitchSpec kSwitches[3] = {
-    { kParameterGLOBALBYPASS, "ON",   "BYP",  0.1391f, true  },
-    { kParameterEQPOS,        "PRE",  "POST", 0.4125f, false },
-    { kParameterMTYPE,        "PEAK", "BP",   0.9156f, false },
+    { kParameterGLOBALBYPASS, "ON",   "BYP",  0.135f, true  },
+    { kParameterEQPOS,        "PRE",  "POST", 0.432f, false },
+    { kParameterMTYPE,        "PEAK", "BP",   0.480f, true  },
 };
 
 struct TrimSpec {
@@ -122,21 +127,24 @@ static const TrimSpec kTrims[5] = {
     { kParameterMIDFREQ,    "MFREQ" },
     { kParameterMIDQ,       "MID Q" },
     { kParameterTREBLEFREQ, "TFREQ" },
-    { kParameterINLPF,      "ALIAS" },
+    { kParameterINLPF,      "AA FILTER" },
 };
 
 struct SectionHeader {
     const char* label;
     float xFrac;
+    float leftFrac;
+    float rightFrac;
 };
 
-static const SectionHeader kHeaders[5] = {
-    { "POWER & INPUT", 0.1466f },
-    { "NEURAL",        0.3422f },
-    { "TONE STACK",    0.5526f },
-    { "POWER AMP",     0.7393f },
-    { "MASTER",        0.8818f },
+static const SectionHeader kHeaders[4] = {
+    { "POWER & INPUT", 0.145f, 0.062f, 0.228f },
+    { "RTNEURAL",      0.320f, 0.256f, 0.384f },
+    { "EQ",            0.628f, 0.412f, 0.844f },
+    { "MASTER",        0.904f, 0.872f, 0.936f },
 };
+
+static constexpr float kSectionDividers[3] = { 0.242f, 0.398f, 0.858f };
 
 static inline float clamp01(float v) {
     return std::max(0.f, std::min(1.f, v));
@@ -164,11 +172,7 @@ static String shortFileName(const String& path) {
     return String(sep ? sep + 1 : s);
 }
 
-static void formatParamReadout(char* buf, size_t n, Parameters p, float val, bool locked) {
-    if (locked) {
-        std::snprintf(buf, n, "N/A");
-        return;
-    }
+static void formatParamReadout(char* buf, size_t n, Parameters p, float val, bool /*locked*/) {
     switch (p) {
     case kParameterINLEVEL:
     case kParameterOUTLEVEL:
@@ -204,6 +208,12 @@ static void formatParamReadout(char* buf, size_t n, Parameters p, float val, boo
         std::snprintf(buf, n, "%.1f", val);
         break;
     }
+}
+
+static inline float linearToDb(float v) {
+    if (v <= 0.f)
+        return kMinimumMeterDb;
+    return std::max(kMinimumMeterDb, 20.f * std::log10(v));
 }
 
 static inline float meterNormFromDb(float db) {
@@ -269,11 +279,10 @@ class AidaDSPLoaderUI : public UI
     // Interactive layout cache (updated in computeLayout)
     Comp3::Rect stageRect, topBar, chainStrip, ampUnit, baffleRect, jewelRect, bottomBar;
     Comp3::Rect modelSlotRect, cabSlotRect;
-    Comp3::Rect chainNeuralRect, chainEqRect, chainCabRect;
+    Comp3::Rect chainSlots[5]; // 5 interactive stage pills between IN and OUT
     Comp3::Rect knobRects[9];
     Comp3::Rect switchRects[3];
     Comp3::Rect trimRects[5];
-    Comp3::Rect trimEqToggleRect, trimDcToggleRect;
     float stageScale = 1.f;
 
     // Drag & hover state
@@ -283,6 +292,7 @@ class AidaDSPLoaderUI : public UI
     float dragStartX = 0.f;
     float dragStartNorm = 0.f;
     int hoverSlot = 0; // 0=none, 1=model, 2=cab
+    int hoverKnob = -1;
     bool shiftDown = false;
     uint32_t lastClickTimeMs = 0;
     int lastClickKnob = -1;
@@ -306,7 +316,20 @@ public:
         cabinetName = kDefaultCabinetName;
 
         using namespace Graphics;
-        images.aida       = createImageFromMemory(aidaData, aidaDataSize, IMAGE_GENERATE_MIPMAPS);
+        {
+            int w = 0, h = 0, comp = 0;
+            if (unsigned char* rgba = dpf_stbi_load_from_memory(aidaData, static_cast<int>(aidaDataSize), &w, &h, &comp, 4)) {
+                for (int i = 0; i < w * h * 4; i += 4) {
+                    rgba[i + 0] = 236;
+                    rgba[i + 1] = 232;
+                    rgba[i + 2] = 220;
+                }
+                images.aida = createImageFromRGBA(static_cast<uint>(w), static_cast<uint>(h), rgba, IMAGE_GENERATE_MIPMAPS);
+                dpf_stbi_image_free(rgba);
+            } else {
+                images.aida = createImageFromMemory(aidaData, aidaDataSize, IMAGE_GENERATE_MIPMAPS);
+            }
+        }
         images.ax         = createImageFromMemory(axData, axDataSize, IMAGE_GENERATE_MIPMAPS);
         images.chassis    = createImageFromMemory(amp_head_chassisData, amp_head_chassisDataSize, IMAGE_GENERATE_MIPMAPS);
         images.baffle     = createImageFromMemory(lime_triangle_baffleData, lime_triangle_baffleDataSize, IMAGE_GENERATE_MIPMAPS);
@@ -361,8 +384,7 @@ public:
         computeLayout();
 
        #ifndef MOD_BUILD
-        aboutLabel = "v";
-        aboutLabel += kVersionString;
+        aboutLabel = kVersionString;
        # ifdef NOSIMD
         aboutLabel += " (no simd)";
        # endif
@@ -380,10 +402,10 @@ protected:
         parameters[index] = value;
 
         if (index == kParameterMeterIn) {
-            meterInDb = value;
+            meterInDb = Comp3::linearToDb(value);
             resetMetersOnNextIdle = true;
         } else if (index == kParameterMeterOut) {
-            meterOutDb = value;
+            meterOutDb = Comp3::linearToDb(value);
             resetMetersOnNextIdle = true;
         }
         repaint();
@@ -425,63 +447,62 @@ protected:
         chainStrip = stageRect.sub(0.214f, 0.0815f, 0.572f, 0.061f);
         ampUnit    = stageRect.sub(0.02381f, 0.16138f, 0.95238f, 0.75926f);
         baffleRect = ampUnit.sub(0.03203f, 0.12718f, 0.93594f, 0.50174f);
-        jewelRect  = ampUnit.sub(0.06719f, 0.7108f, 0.04375f, 0.09756f);
         bottomBar  = stageRect.sub(0.f, 1.f - 0.0767f, 1.f, 0.0767f);
+
+        const float controlCy = ampUnit.y + ampUnit.h * 0.778f;
+        const float jewelSize = 44.f * stageScale;
+        const float jewelCx = ampUnit.x + ampUnit.w * 0.082f;
+        jewelRect = { jewelCx - jewelSize * 0.5f, controlCy - jewelSize * 0.5f, jewelSize, jewelSize };
 
         const float pad = 12.f * stageScale;
         const float slotH = topBar.h - 12.f * stageScale;
         const float slotY = topBar.y + (topBar.h - slotH) * 0.5f;
-        const float slotW = 240.f * stageScale;
+        const float slotW = 215.f * stageScale;
         modelSlotRect = { topBar.x + 152.f * stageScale, slotY, slotW, slotH };
         cabSlotRect   = { modelSlotRect.right() + pad, slotY, slotW, slotH };
 
-        // Signal chain interactive pills
+        // Signal chain interactive pills ([IN + meter] -> 5 stages -> [OUT + meter])
         const float pillH = chainStrip.h - 8.f * stageScale;
         const float pillY = chainStrip.y + (chainStrip.h - pillH) * 0.5f;
-        const float pillGap = 28.f * stageScale;
-        const float smallW = 68.f * stageScale;
-        const float stageW = 136.f * stageScale;
-        const float totalW = smallW * 2.f + stageW * 3.f + pillGap * 4.f;
-        float cx = chainStrip.cx() - totalW * 0.5f + smallW + pillGap;
-        chainNeuralRect = { cx, pillY, stageW, pillH }; cx += stageW + pillGap;
-        chainEqRect     = { cx, pillY, stageW, pillH }; cx += stageW + pillGap;
-        chainCabRect    = { cx, pillY, stageW, pillH };
+        const float pillGap = 14.f * stageScale;
+        const float meterPillW = 154.f * stageScale;
+        const float stageW = 104.f * stageScale;
+        const float totalW = meterPillW * 2.f + stageW * 5.f + pillGap * 6.f;
+        float cx = chainStrip.cx() - totalW * 0.5f + meterPillW + pillGap;
+        for (int i = 0; i < 5; ++i) {
+            chainSlots[i] = { cx, pillY, stageW, pillH };
+            cx += stageW + pillGap;
+        }
 
-        // 9 Cream Fluted Knobs along faceplate lower row
-        const float knobSize = 72.f * stageScale;
-        const float knobCy = ampUnit.y + ampUnit.h * 0.775f;
+        // 9 Cream Fluted Knobs along faceplate lower row (aligned to controlCy)
+        const float knobSize = 56.f * stageScale;
         for (int i = 0; i < 9; ++i) {
             const float kcx = ampUnit.x + ampUnit.w * Comp3::kKnobs[i].xFrac;
-            knobRects[i] = { kcx - knobSize * 0.5f, knobCy - knobSize * 0.5f, knobSize, knobSize };
+            knobRects[i] = { kcx - knobSize * 0.5f, controlCy - knobSize * 0.5f, knobSize, knobSize };
         }
 
-        // 3 Chrome Bat Switches
-        const float swW = 54.f * stageScale;
-        const float swH = 54.f * stageScale;
-        const float swCy = ampUnit.y + ampUnit.h * 0.775f;
+        // 3 Chrome Bat Switches (aligned to controlCy)
+        const float swW = 40.f * stageScale;
+        const float swH = 40.f * stageScale;
         for (int i = 0; i < 3; ++i) {
             const float scx = ampUnit.x + ampUnit.w * Comp3::kSwitches[i].xFrac;
-            switchRects[i] = { scx - swW * 0.5f, swCy - swH * 0.5f, swW, swH };
+            switchRects[i] = { scx - swW * 0.5f, controlCy - swH * 0.5f, swW, swH };
         }
 
-        // Bottom FINE-TUNE bar: 5 sliders + 2 toggles
-        const float trimStart = bottomBar.x + 126.f * stageScale;
+        // Bottom footer: EQ fine-tune sliders
+        const float trimStart = bottomBar.x + 20.f * stageScale;
         const float trimY = bottomBar.y + 10.f * stageScale;
         const float trimH = bottomBar.h - 20.f * stageScale;
-        const float trimW = 148.f * stageScale;
-        const float trimGap = 18.f * stageScale;
+        const float trimW = 192.f * stageScale;
+        const float trimGap = 22.f * stageScale;
         for (int i = 0; i < 5; ++i) {
             trimRects[i] = { trimStart + i * (trimW + trimGap), trimY, trimW, trimH };
         }
-        const float togX = trimStart + 5 * (trimW + trimGap) + 12.f * stageScale;
-        const float togW = 116.f * stageScale;
-        trimEqToggleRect = { togX, trimY, togW, trimH };
-        trimDcToggleRect = { togX + togW + 12.f * stageScale, trimY, togW, trimH };
 
        #if AIDAX_WITH_STANDALONE_CONTROLS
         if (blendishParent != nullptr) {
             blendishParent->setSize(getWidth(), getHeight());
-            const float bx = topBar.right() - 405.f * stageScale;
+            const float bx = cabSlotRect.right() + 18.f * stageScale;
             const float by = topBar.y + (topBar.h - enableInputButton->getHeight()) * 0.5f;
             enableInputButton->setAbsolutePos(bx, by);
             if (bufferSizeComboBox != nullptr)
@@ -578,26 +599,48 @@ protected:
         text(r.x + 22.f * stageScale, r.y + r.h * 0.70f, name, nullptr);
     }
 
-    void drawSegmentedMeter(float x, float y, float w, float h, const char* label, float db)
+    void drawMeterPill(const Comp3::Rect& r, const char* label, float db, bool active)
     {
-        constexpr int kSegs = 12;
+        const float rad = r.h * 0.5f;
+        beginPath();
+        roundedRect(r.x, r.y, r.w, r.h, rad);
+        fillColor(Comp3::kSlotRecess);
+        fill();
+        strokeWidth(1.2f * stageScale);
+        strokeColor(active ? Comp3::kSignalWireOlive : Comp3::kSlotBorder);
+        stroke();
+
+        constexpr int kSegs = 10;
         const float norm = Comp3::meterNormFromDb(db);
         const int lit = static_cast<int>(std::round(norm * kSegs));
 
         fontFaceId(fonts.barlowB);
-        fontSize(10.f * stageScale);
-        fillColor(Comp3::kBrass);
+        fontSize(10.5f * stageScale);
+        fillColor(active ? Comp3::kIvory : Comp3::kMuted);
         textAlign(ALIGN_LEFT | ALIGN_MIDDLE);
-        text(x, y + h * 0.5f, label, nullptr);
+        text(r.x + 12.f * stageScale, r.cy(), label, nullptr);
 
-        const float wellX = x + 26.f * stageScale;
-        const float wellW = w - 74.f * stageScale;
+        char dbBuf[16];
+        if (db <= kMinimumMeterDb + 0.5f)
+            std::snprintf(dbBuf, sizeof(dbBuf), "-inf");
+        else
+            std::snprintf(dbBuf, sizeof(dbBuf), "%+.1f", db);
+        fontFaceId(fonts.mono);
+        fontSize(9.5f * stageScale);
+        fillColor(norm > 0.85f ? Comp3::kMeterRed : Comp3::kBrass);
+        textAlign(ALIGN_RIGHT | ALIGN_MIDDLE);
+        text(r.x + 74.f * stageScale, r.cy(), dbBuf, nullptr);
+
+        const float wellX = r.x + 80.f * stageScale;
+        const float wellW = r.right() - 12.f * stageScale - wellX;
+        const float wellH = 10.f * stageScale;
+        const float wellY = r.cy() - wellH * 0.5f;
         beginPath();
-        roundedRect(wellX, y + 4.f * stageScale, wellW, h - 8.f * stageScale, 3.f * stageScale);
+        roundedRect(wellX, wellY, wellW, wellH, 2.5f * stageScale);
         fillColor(Comp3::kMeterWell);
         fill();
 
-        const float gap = 2.f * stageScale;
+        const float gap = 1.5f * stageScale;
         const float segW = (wellW - gap * (kSegs + 1)) / kSegs;
         for (int i = 0; i < kSegs; ++i) {
             Color c = Comp3::kMeterUnlit;
@@ -607,21 +650,10 @@ protected:
                 else                     c = Comp3::kMeterGreen;
             }
             beginPath();
-            rect(wellX + gap + i * (segW + gap), y + 6.5f * stageScale, segW, h - 13.f * stageScale);
+            rect(wellX + gap + i * (segW + gap), wellY + 2.f * stageScale, segW, wellH - 4.f * stageScale);
             fillColor(c);
             fill();
         }
-
-        char dbBuf[16];
-        if (db <= kMinimumMeterDb + 0.5f)
-            std::snprintf(dbBuf, sizeof(dbBuf), "-inf");
-        else
-            std::snprintf(dbBuf, sizeof(dbBuf), "%+.1f", db);
-        fontFaceId(fonts.mono);
-        fontSize(10.f * stageScale);
-        fillColor(norm > 0.85f ? Comp3::kMeterRed : Comp3::kIvory);
-        textAlign(ALIGN_RIGHT | ALIGN_MIDDLE);
-        text(x + w, y + h * 0.5f, dbBuf, nullptr);
     }
 
     void drawKnob(int idx)
@@ -680,19 +712,21 @@ protected:
         fill();
         restore();
 
-        // Silkscreen label & live mono readout
+        // Silkscreen label & live mono readout (shown only while turning the knob)
         fontFaceId(fonts.barlowB);
         fontSize(12.f * stageScale);
         fillColor(locked ? Comp3::kLocked : Comp3::kIvory);
         textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
         text(cx, r.bottom() + 19.f * stageScale, spec.label, nullptr);
 
-        char readBuf[24];
-        Comp3::formatParamReadout(readBuf, sizeof(readBuf), spec.param, val, locked);
-        fontFaceId(fonts.mono);
-        fontSize(11.f * stageScale);
-        fillColor(locked ? Comp3::kLocked : Comp3::kBrass);
-        text(cx, r.bottom() + 34.f * stageScale, readBuf, nullptr);
+        if ((dragKind == 1 && dragIndex == idx) || (!locked && hoverKnob == idx)) {
+            char readBuf[24];
+            Comp3::formatParamReadout(readBuf, sizeof(readBuf), spec.param, val, locked);
+            fontFaceId(fonts.mono);
+            fontSize(11.f * stageScale);
+            fillColor(locked ? Comp3::kLocked : Comp3::kBrass);
+            text(cx, r.bottom() + 34.f * stageScale, readBuf, nullptr);
+        }
     }
 
     void drawSwitch(int idx)
@@ -713,24 +747,22 @@ protected:
         text(r.cx(), r.bottom() + 11.f * stageScale, spec.botLabel, nullptr);
     }
 
-    void drawTrimSlider(int idx)
+    void drawSliderBox(const Comp3::Rect& r, Parameters param, const char* label, bool locked = false)
     {
-        const auto& spec = Comp3::kTrims[idx];
-        const auto& r = trimRects[idx];
-        const float val = parameters[spec.param];
-        const float norm = Comp3::toNorm(spec.param, val);
+        const float val = parameters[param];
+        const float norm = Comp3::toNorm(param, val);
 
         fontFaceId(fonts.barlowB);
         fontSize(10.5f * stageScale);
-        fillColor(Comp3::kBrass);
+        fillColor(locked ? Comp3::kLocked : Comp3::kBrass);
         textAlign(ALIGN_LEFT | ALIGN_MIDDLE);
-        text(r.x, r.y + r.h * 0.25f, spec.label, nullptr);
+        text(r.x, r.y + r.h * 0.25f, label, nullptr);
 
         char readBuf[24];
-        Comp3::formatParamReadout(readBuf, sizeof(readBuf), spec.param, val, false);
+        Comp3::formatParamReadout(readBuf, sizeof(readBuf), param, val, locked);
         fontFaceId(fonts.mono);
         fontSize(10.5f * stageScale);
-        fillColor(Comp3::kIvory);
+        fillColor(locked ? Comp3::kLocked : Comp3::kIvory);
         textAlign(ALIGN_RIGHT | ALIGN_MIDDLE);
         text(r.right(), r.y + r.h * 0.25f, readBuf, nullptr);
 
@@ -741,37 +773,17 @@ protected:
         roundedRect(r.x, trackY - trackH * 0.5f, r.w, trackH, trackH * 0.5f);
         fillColor(Comp3::kMeterWell);
         fill();
-        beginPath();
-        roundedRect(r.x, trackY - trackH * 0.5f, std::max(trackH, r.w * norm), trackH, trackH * 0.5f);
-        fillColor(Comp3::kAcidLime);
-        fill();
+        if (!locked) {
+            beginPath();
+            roundedRect(r.x, trackY - trackH * 0.5f, std::max(trackH, r.w * norm), trackH, trackH * 0.5f);
+            fillColor(Comp3::kAcidLime);
+            fill();
+        }
         // Handle
         beginPath();
         circle(r.x + r.w * norm, trackY, 6.f * stageScale);
-        fillColor(Comp3::kIvory);
+        fillColor(locked ? Comp3::kLocked : Comp3::kIvory);
         fill();
-    }
-
-    void drawTrimToggle(const Comp3::Rect& r, const char* label, bool engaged)
-    {
-        beginPath();
-        roundedRect(r.x, r.y + 4.f * stageScale, r.w, r.h - 8.f * stageScale, 4.f * stageScale);
-        fillColor(engaged ? Comp3::kPillActiveOlive : Comp3::kPillSurface);
-        fill();
-        strokeWidth(1.f * stageScale);
-        strokeColor(engaged ? Comp3::kAcidLime : Comp3::kPillBorder);
-        stroke();
-
-        beginPath();
-        circle(r.x + 14.f * stageScale, r.cy(), 3.6f * stageScale);
-        fillColor(engaged ? Comp3::kAcidLime : Comp3::kLocked);
-        fill();
-
-        fontFaceId(fonts.barlowB);
-        fontSize(11.f * stageScale);
-        fillColor(engaged ? Comp3::kIvory : Comp3::kMuted);
-        textAlign(ALIGN_LEFT | ALIGN_MIDDLE);
-        text(r.x + 24.f * stageScale, r.cy(), label, nullptr);
     }
 
     void onNanoDisplay() override
@@ -810,16 +822,10 @@ protected:
         const bool ampActive = parameters[kParameterGLOBALBYPASS] < 0.5f;
         const bool eqPre     = parameters[kParameterEQPOS] > 0.5f;
         const bool dcActive  = parameters[kParameterDCBLOCKER] > 0.5f;
+        const bool aaActive  = parameters[kParameterINLPF] >= 1.f;
 
-        drawFileSlot(modelSlotRect, "MODEL (.JSON)", modelName, netActive, hoverSlot == 1);
+        drawFileSlot(modelSlotRect, "MODEL", modelName, netActive, hoverSlot == 1);
         drawFileSlot(cabSlotRect,   "CABINET IR",    cabinetName, cabActive, hoverSlot == 2);
-
-        // Input / Output segmented meters
-        const float meterW = 148.f * stageScale;
-        const float meterH = 22.f * stageScale;
-        const float meterY = topBar.cy() - meterH * 0.5f;
-        drawSegmentedMeter(topBar.right() - meterW * 2.f - 90.f * stageScale, meterY, meterW, meterH, "IN", meterInDb);
-        drawSegmentedMeter(topBar.right() - meterW - 76.f * stageScale, meterY, meterW, meterH, "OUT", meterOutDb);
 
        #ifndef MOD_BUILD
         fontFaceId(fonts.mono);
@@ -831,44 +837,107 @@ protected:
 
         // Zone 2: Signal-Chain Strip
         beginPath();
-        moveTo(chainStrip.x + 40.f * stageScale, chainStrip.cy());
-        lineTo(chainStrip.right() - 40.f * stageScale, chainStrip.cy());
+        moveTo(chainSlots[0].x - 30.f * stageScale, chainStrip.cy());
+        lineTo(chainSlots[4].right() + 30.f * stageScale, chainStrip.cy());
         strokeWidth(2.f * stageScale);
         strokeColor(Comp3::kSignalWireOlive);
         stroke();
 
-        const float pillH = chainNeuralRect.h;
-        const float smallW = 68.f * stageScale;
-        const float gap = 28.f * stageScale;
-        drawPill({ chainNeuralRect.x - gap - smallW, chainNeuralRect.y, smallW, pillH }, "IN", nullptr, true, false);
-        drawPill(chainNeuralRect, "NEURAL",  netActive ? "ACTIVE" : "BYPASS", netActive, true);
-        drawPill(chainEqRect,     "TONE EQ", eqPre ? "PRE" : "POST",          eqActive,  true);
-        drawPill(chainCabRect,    "CAB SIM", cabActive ? "ACTIVE" : "BYPASS", cabActive, true);
-        drawPill({ chainCabRect.right() + gap, chainCabRect.y, smallW, pillH }, "OUT", nullptr, ampActive, false);
+        const float pillH = chainSlots[0].h;
+        const float meterPillW = 154.f * stageScale;
+        const float gap = 14.f * stageScale;
+        drawMeterPill({ chainSlots[0].x - gap - meterPillW, chainSlots[0].y, meterPillW, pillH }, "IN", meterInDb, true);
+        drawPill(chainSlots[0], "AA FILTER", aaActive ? "ACTIVE" : "BYPASS", aaActive, true);
+        if (eqPre) {
+            drawPill(chainSlots[1], "EQ",       "PRE",                             eqActive,  true);
+            drawPill(chainSlots[2], "RTNEURAL", netActive ? "ACTIVE" : "BYPASS", netActive, true);
+            drawPill(chainSlots[3], "DC BLK",   dcActive  ? "ACTIVE" : "BYPASS", dcActive,  true);
+            drawPill(chainSlots[4], "CAB SIM",  cabActive ? "ACTIVE" : "BYPASS", cabActive, true);
+        } else {
+            drawPill(chainSlots[1], "RTNEURAL", netActive ? "ACTIVE" : "BYPASS", netActive, true);
+            drawPill(chainSlots[2], "DC BLK",   dcActive  ? "ACTIVE" : "BYPASS", dcActive,  true);
+            drawPill(chainSlots[3], "CAB SIM",  cabActive ? "ACTIVE" : "BYPASS", cabActive, true);
+            drawPill(chainSlots[4], "EQ",       "POST",                            eqActive,  true);
+        }
+        drawMeterPill({ chainSlots[4].right() + gap, chainSlots[4].y, meterPillW, pillH }, "OUT", meterOutDb, ampActive);
 
         // Zone 3: Physical Black-Tolex Amp-Head Cabinet
         drawImageFit(images.chassis, ampUnit);
         drawImageFit(images.baffle, baffleRect);
 
-        // Centered AIDA-X logo + tagline on the lime mosaic baffle
+        // Centered AX logo + AIDA DSP (bold) + AI CRAFTED TONE on the lime mosaic baffle
+        const float ah = baffleRect.h * 0.42f;
+        const float aw = ah * (1548.f / 727.f);
         if (images.ax.isValid()) {
-            const float ah = baffleRect.h * 0.56f;
-            const float aw = ah * (1548.f / 727.f);
-            drawImageFit(images.ax, { baffleRect.cx() - aw * 0.5f, baffleRect.cy() - ah * 0.56f, aw, ah });
+            const float ay = baffleRect.y + baffleRect.h * 0.37f - ah * 0.5f;
+            drawImageFit(images.ax, { baffleRect.cx() - aw * 0.5f, ay, aw, ah });
         }
-        fontFaceId(fonts.display);
-        fontSize(22.f * stageScale);
-        fillColor(Comp3::kBaffleInk);
-        textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
-        text(baffleRect.cx(), baffleRect.bottom() - 26.f * stageScale, "AI CRAFTED TONE", nullptr);
+        auto drawBaffleLine = [&](const char* str, int charCount, float sizePx, float yFrac, bool bold) {
+            fontFaceId(fonts.display);
+            fontSize(sizePx);
+            textLetterSpacing(0.f);
+            Rectangle<float> b;
+            textBounds(0.f, 0.f, str, nullptr, b);
+            const float sp = (aw - b.getWidth()) / static_cast<float>(charCount - 1);
+            textLetterSpacing(sp);
+            fillColor(Comp3::kBaffleInk);
+            textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
+            const float ty = baffleRect.y + baffleRect.h * yFrac;
+            text(baffleRect.cx(), ty, str, nullptr);
+            if (bold) {
+                text(baffleRect.cx() - 0.6f * stageScale, ty, str, nullptr);
+                text(baffleRect.cx() + 0.6f * stageScale, ty, str, nullptr);
+            }
+        };
+        drawBaffleLine("AIDA DSP",        8,  baffleRect.h * 0.135f, 0.68f, true);
+        drawBaffleLine("ML CRAFTED TONE", 15, baffleRect.h * 0.061f, 0.81f, false);
+        textLetterSpacing(0.f);
 
-        // Five silkscreened faceplate section headers
+        // Four silkscreened faceplate section headers + shorter dynamic brass dividers
+        const float headerY = ampUnit.y + ampUnit.h * 0.6643f;
+        const float divTopY = ampUnit.y + ampUnit.h * 0.6820f;
+        const float divBotY = ampUnit.y + ampUnit.h * 0.8480f;
+        const Color brassLine(Comp3::kBrass.red, Comp3::kBrass.green, Comp3::kBrass.blue, 0.45f);
+
+        for (int i = 0; i < 3; ++i) {
+            const float dx = ampUnit.x + ampUnit.w * Comp3::kSectionDividers[i];
+            beginPath();
+            moveTo(dx, divTopY);
+            lineTo(dx, divBotY);
+            strokeWidth(1.2f * stageScale);
+            strokeColor(brassLine);
+            stroke();
+        }
+
         fontFaceId(fonts.barlowB);
         fontSize(11.f * stageScale);
-        fillColor(Comp3::kBaffleSubInk);
-        for (int i = 0; i < 5; ++i) {
+        textAlign(ALIGN_CENTER | ALIGN_MIDDLE);
+        for (int i = 0; i < 4; ++i) {
+            const auto& h = Comp3::kHeaders[i];
+            const float hx = ampUnit.x + ampUnit.w * h.xFrac;
+            Rectangle<float> bounds;
+            textBounds(hx, headerY, h.label, nullptr, bounds);
+            const float pad = 8.f * stageScale;
+            const float lx0 = ampUnit.x + ampUnit.w * h.leftFrac;
+            const float rx1 = ampUnit.x + ampUnit.w * h.rightFrac;
+            if (bounds.getX() - pad > lx0) {
+                beginPath();
+                moveTo(lx0, headerY);
+                lineTo(bounds.getX() - pad, headerY);
+                strokeWidth(1.f * stageScale);
+                strokeColor(brassLine);
+                stroke();
+            }
+            if (bounds.getX() + bounds.getWidth() + pad < rx1) {
+                beginPath();
+                moveTo(bounds.getX() + bounds.getWidth() + pad, headerY);
+                lineTo(rx1, headerY);
+                strokeWidth(1.f * stageScale);
+                strokeColor(brassLine);
+                stroke();
+            }
             fillColor(Comp3::kBrass);
-            text(ampUnit.x + ampUnit.w * Comp3::kHeaders[i].xFrac, ampUnit.y + ampUnit.h * 0.6643f, Comp3::kHeaders[i].label, nullptr);
+            text(hx, headerY, h.label, nullptr);
         }
 
         // Pilot Jewel Lamp
@@ -880,7 +949,7 @@ protected:
         for (int i = 0; i < 9; ++i)
             drawKnob(i);
 
-        // Zone 4: Bottom FINE-TUNE bar
+        // Zone 4: Bottom bar (EQ fine-tune)
         beginPath();
         rect(bottomBar.x, bottomBar.y, bottomBar.w, bottomBar.h);
         fillColor(Comp3::kFooterCharcoal);
@@ -892,16 +961,10 @@ protected:
         strokeColor(Comp3::kBarBorder);
         stroke();
 
-        fontFaceId(fonts.barlowB);
-        fontSize(11.5f * stageScale);
-        fillColor(Comp3::kIvory);
-        textAlign(ALIGN_LEFT | ALIGN_MIDDLE);
-        text(bottomBar.x + 22.f * stageScale, bottomBar.cy(), "FINE-TUNE", nullptr);
-
-        for (int i = 0; i < 5; ++i)
-            drawTrimSlider(i);
-        drawTrimToggle(trimEqToggleRect, "EQ STAGE", eqActive);
-        drawTrimToggle(trimDcToggleRect, "DC 35 HZ", dcActive);
+        for (int i = 0; i < 5; ++i) {
+            const bool locked = (i < 4) && !eqActive;
+            drawSliderBox(trimRects[i], Comp3::kTrims[i].param, Comp3::kTrims[i].label, locked);
+        }
     }
 
    /* -----------------------------------------------------------------------------------------------------------------
@@ -968,10 +1031,24 @@ protected:
             return true;
         }
 
-        // Signal chain bypass toggles
-        if (chainNeuralRect.contains(x, y)) { toggleBoolParam(kParameterNETBYPASS); return true; }
-        if (chainEqRect.contains(x, y))     { toggleBoolParam(kParameterEQBYPASS); return true; }
-        if (chainCabRect.contains(x, y))    { toggleBoolParam(kParameterCABSIMBYPASS); return true; }
+        // Signal chain bypass toggles (AA -> PRE: EQ -> RTNEURAL -> DC -> CAB; POST: RTNEURAL -> DC -> CAB -> EQ)
+        if (chainSlots[0].contains(x, y)) {
+            const float next = (parameters[kParameterINLPF] >= 1.f) ? 0.f : kParameters[kParameterINLPF].ranges.def;
+            setParamWithEdit(kParameterINLPF, next);
+            return true;
+        }
+        const bool eqPre = parameters[kParameterEQPOS] > 0.5f;
+        if (eqPre) {
+            if (chainSlots[1].contains(x, y)) { toggleBoolParam(kParameterEQBYPASS); return true; }
+            if (chainSlots[2].contains(x, y)) { toggleBoolParam(kParameterNETBYPASS); return true; }
+            if (chainSlots[3].contains(x, y)) { toggleBoolParam(kParameterDCBLOCKER); return true; }
+            if (chainSlots[4].contains(x, y)) { toggleBoolParam(kParameterCABSIMBYPASS); return true; }
+        } else {
+            if (chainSlots[1].contains(x, y)) { toggleBoolParam(kParameterNETBYPASS); return true; }
+            if (chainSlots[2].contains(x, y)) { toggleBoolParam(kParameterDCBLOCKER); return true; }
+            if (chainSlots[3].contains(x, y)) { toggleBoolParam(kParameterCABSIMBYPASS); return true; }
+            if (chainSlots[4].contains(x, y)) { toggleBoolParam(kParameterEQBYPASS); return true; }
+        }
 
         // Pilot jewel toggles global bypass
         if (jewelRect.contains(x, y)) { toggleBoolParam(kParameterGLOBALBYPASS); return true; }
@@ -983,10 +1060,6 @@ protected:
                 return true;
             }
         }
-
-        // Bottom trim toggles
-        if (trimEqToggleRect.contains(x, y)) { toggleBoolParam(kParameterEQBYPASS); return true; }
-        if (trimDcToggleRect.contains(x, y)) { toggleBoolParam(kParameterDCBLOCKER); return true; }
 
         // Knobs (drag + double-click reset)
         const uint8_t modelDim = static_cast<uint8_t>(std::round(parameters[kParameterModelInputSize]));
@@ -1012,8 +1085,11 @@ protected:
         }
 
         // Bottom trim sliders
+        const bool eqActive = parameters[kParameterEQBYPASS] < 0.5f;
         for (int i = 0; i < 5; ++i) {
             if (trimRects[i].contains(x, y)) {
+                if (i < 4 && !eqActive)
+                    return true;
                 const Parameters p = Comp3::kTrims[i].param;
                 const float norm = Comp3::clamp01((x - trimRects[i].x) / trimRects[i].w);
                 dragKind = 2;
@@ -1058,8 +1134,16 @@ protected:
         }
 
         const int nextHover = modelSlotRect.contains(x, y) ? 1 : (cabSlotRect.contains(x, y) ? 2 : 0);
-        if (nextHover != hoverSlot) {
+        int nextKnob = -1;
+        for (int i = 0; i < 9; ++i) {
+            if (knobRects[i].contains(x, y)) {
+                nextKnob = i;
+                break;
+            }
+        }
+        if (nextHover != hoverSlot || nextKnob != hoverKnob) {
             hoverSlot = nextHover;
+            hoverKnob = nextKnob;
             repaint();
         }
         return false;
