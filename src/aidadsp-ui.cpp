@@ -201,7 +201,8 @@ static void formatParamReadout(char* buf, size_t n, Parameters p, float val, boo
         std::snprintf(buf, n, "%.2f", val);
         break;
     case kParameterINLPF:
-        if (val < 1.f)
+        // same test as the DSP (enabledLPF = d_isNotZero(value))
+        if (d_isZero(val))
             std::snprintf(buf, n, "OFF");
         else
             std::snprintf(buf, n, "%.0f%%", val);
@@ -820,7 +821,7 @@ protected:
         const bool ampActive = parameters[kParameterGLOBALBYPASS] < 0.5f;
         const bool eqPre     = parameters[kParameterEQPOS] > 0.5f;
         const bool dcActive  = parameters[kParameterDCBLOCKER] > 0.5f;
-        const bool aaActive  = parameters[kParameterINLPF] >= 1.f;
+        const bool aaActive  = d_isNotZero(parameters[kParameterINLPF]);
 
         drawFileSlot(modelSlotRect, "MODEL", modelName, netActive, hoverSlot == 1);
         drawFileSlot(cabSlotRect,   "CABINET IR",    cabinetName, cabActive, hoverSlot == 2);
@@ -1209,7 +1210,7 @@ protected:
 
         // Signal chain bypass toggles (AA -> PRE: EQ -> RTNEURAL -> DC -> CAB; POST: RTNEURAL -> DC -> CAB -> EQ)
         if (chainSlots[0].contains(x, y)) {
-            const float next = (parameters[kParameterINLPF] >= 1.f) ? 0.f : kParameters[kParameterINLPF].ranges.def;
+            const float next = d_isNotZero(parameters[kParameterINLPF]) ? 0.f : kParameters[kParameterINLPF].ranges.def;
             setParamWithEdit(kParameterINLPF, next);
             return true;
         }
