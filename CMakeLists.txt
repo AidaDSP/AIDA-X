@@ -1,5 +1,21 @@
 cmake_minimum_required(VERSION 3.15)
-project(AIDA-X VERSION 1.1.1)
+
+# The version lives in src/DistrhoPluginCommon.hpp, read it from there
+set(AIDAX_VERSION_HEADER "${CMAKE_CURRENT_LIST_DIR}/src/DistrhoPluginCommon.hpp")
+file(STRINGS "${AIDAX_VERSION_HEADER}" AIDAX_VERSION_LINES REGEX "^#define AIDAX_VERSION_(MAJOR|MINOR|MICRO) [0-9]+$")
+foreach(part MAJOR MINOR MICRO)
+  foreach(line ${AIDAX_VERSION_LINES})
+    if(line MATCHES "^#define AIDAX_VERSION_${part} ([0-9]+)$")
+      set(AIDAX_VERSION_${part} ${CMAKE_MATCH_1})
+    endif()
+  endforeach()
+  if(NOT DEFINED AIDAX_VERSION_${part})
+    message(FATAL_ERROR "AIDAX_VERSION_${part} not found in ${AIDAX_VERSION_HEADER}")
+  endif()
+endforeach()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${AIDAX_VERSION_HEADER}")
+
+project(AIDA-X VERSION ${AIDAX_VERSION_MAJOR}.${AIDAX_VERSION_MINOR}.${AIDAX_VERSION_MICRO})
 
 set(CMAKE_POLICY_DEFAULT_CMP0063 NEW)
 set(CMAKE_POLICY_DEFAULT_CMP0069 NEW)

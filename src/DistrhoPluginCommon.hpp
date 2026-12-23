@@ -9,8 +9,18 @@
 
 #include "DistrhoDetails.hpp"
 
-static constexpr const char* const kVersionString = "v1.1.1";
-static constexpr const uint32_t kVersionNumber = d_version(1, 1, 1);
+// Single source of the version: CMakeLists.txt reads these three lines, the DPF Makefile builds use the header
+#define AIDAX_VERSION_MAJOR 1
+#define AIDAX_VERSION_MINOR 1
+#define AIDAX_VERSION_MICRO 1
+
+#define AIDAX_STRINGIFY_(x) #x
+#define AIDAX_STRINGIFY(x) AIDAX_STRINGIFY_(x)
+
+static constexpr const char* const kVersionString = "v" AIDAX_STRINGIFY(AIDAX_VERSION_MAJOR)
+                                                    "." AIDAX_STRINGIFY(AIDAX_VERSION_MINOR)
+                                                    "." AIDAX_STRINGIFY(AIDAX_VERSION_MICRO);
+static constexpr const uint32_t kVersionNumber = d_version(AIDAX_VERSION_MAJOR, AIDAX_VERSION_MINOR, AIDAX_VERSION_MICRO);
 
 #define DISTRHO_PLUGIN_BRAND   "AIDA DSP"
 #define DISTRHO_PLUGIN_NAME    "AIDA-X"
