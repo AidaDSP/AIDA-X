@@ -46,8 +46,8 @@ FILES_DSP = \
 
 FILES_UI  = \
 	aidadsp-ui.cpp \
-	Graphics.cpp \
-	Blendish.cpp
+	Fonts.cpp \
+	Graphics.cpp
 
 ifeq ($(WINDOWS),true)
 FILES_UI += ax.rc
@@ -109,17 +109,25 @@ $(BUILD_DIR)/Files.cpp.o: $(BUILD_DIR)/Files.cpp
 
 $(BUILD_DIR)/Files.cpp: $(BUILD_DIR)/Files.hpp
 
+$(BUILD_DIR)/Fonts.cpp.o: $(BUILD_DIR)/Fonts.cpp
+
+$(BUILD_DIR)/Fonts.cpp: $(BUILD_DIR)/Fonts.hpp
+
 $(BUILD_DIR)/Graphics.cpp.o: $(BUILD_DIR)/Graphics.cpp
 
 $(BUILD_DIR)/Graphics.cpp: $(BUILD_DIR)/Graphics.hpp
 
 $(BUILD_DIR)/aidadsp-plugin.cpp.o: $(BUILD_DIR)/Files.hpp
 
-$(BUILD_DIR)/aidadsp-ui.cpp.o: $(BUILD_DIR)/Graphics.hpp
+$(BUILD_DIR)/aidadsp-ui.cpp.o: $(BUILD_DIR)/Fonts.hpp $(BUILD_DIR)/Graphics.hpp
 
 $(BUILD_DIR)/Files.hpp: $(wildcard ../../files/*.*)
 	-@mkdir -p $(BUILD_DIR)
 	$(DPF_PATH)/utils/res2c.py Files ../../files $(BUILD_DIR)
+
+$(BUILD_DIR)/Fonts.hpp: $(wildcard ../../graphics/fonts/*.ttf)
+	-@mkdir -p $(BUILD_DIR)
+	$(DPF_PATH)/utils/res2c.py Fonts ../../graphics/fonts $(BUILD_DIR)
 
 $(BUILD_DIR)/Graphics.hpp: $(wildcard ../../graphics/png/*.*)
 	-@mkdir -p $(BUILD_DIR)
