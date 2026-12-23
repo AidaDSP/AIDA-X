@@ -11,8 +11,8 @@
 
 // Single source of the version: CMakeLists.txt reads these three lines, the DPF Makefile builds use the header
 #define AIDAX_VERSION_MAJOR 1
-#define AIDAX_VERSION_MINOR 1
-#define AIDAX_VERSION_MICRO 1
+#define AIDAX_VERSION_MINOR 2
+#define AIDAX_VERSION_MICRO 0
 
 #define AIDAX_STRINGIFY_(x) #x
 #define AIDAX_STRINGIFY(x) AIDAX_STRINGIFY_(x)
