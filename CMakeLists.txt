@@ -60,6 +60,7 @@ dpf_add_plugin(AIDA-X
     src/Biquad.cpp
     src/3rd-party.cpp
   FILES_UI
+    Fonts.cpp
     Graphics.cpp
     src/aidadsp-ui.cpp)
 
@@ -80,8 +81,8 @@ dpf_add_plugin(AIDA-X-Standalone
     src/Biquad.cpp
     src/3rd-party.cpp
   FILES_UI
+    Fonts.cpp
     Graphics.cpp
-    modules/dpf-widgets/opengl/Blendish.cpp
     src/aidadsp-ui.cpp)
 
 target_compile_definitions(dgl-opengl PUBLIC
@@ -140,13 +141,20 @@ add_custom_command(
 
 add_custom_command(
   COMMAND ${CMAKE_SOURCE_DIR}/modules/dpf/utils/res2c.py Graphics ${CMAKE_SOURCE_DIR}/graphics/png ${CMAKE_BINARY_DIR}
-  DEPENDS ${CMAKE_SOURCE_DIR}/graphics
+  DEPENDS ${CMAKE_SOURCE_DIR}/graphics/png
   OUTPUT ${CMAKE_BINARY_DIR}/Graphics.cpp
   WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
 )
 
+add_custom_command(
+  COMMAND ${CMAKE_SOURCE_DIR}/modules/dpf/utils/res2c.py Fonts ${CMAKE_SOURCE_DIR}/graphics/fonts ${CMAKE_BINARY_DIR}
+  DEPENDS ${CMAKE_SOURCE_DIR}/graphics/fonts
+  OUTPUT ${CMAKE_BINARY_DIR}/Fonts.cpp
+  WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
+)
+
 add_custom_target(AIDA-X-Resources
-  DEPENDS ${CMAKE_BINARY_DIR}/Files.cpp ${CMAKE_BINARY_DIR}/Graphics.cpp
+  DEPENDS ${CMAKE_BINARY_DIR}/Files.cpp ${CMAKE_BINARY_DIR}/Graphics.cpp ${CMAKE_BINARY_DIR}/Fonts.cpp
 )
 add_dependencies(AIDA-X AIDA-X-Resources)
 add_dependencies(AIDA-X-Standalone AIDA-X-Resources)
