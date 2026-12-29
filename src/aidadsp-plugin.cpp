@@ -284,14 +284,18 @@ void applyModel(DynamicModel* model, float* const out, uint32_t numSamples,
 // Run silence through a freshly reset model, with the current knob values, so it starts from its settled state
 // instead of producing a start-up transient ("clicks"). The length depends on the model, see model_warmup_samples().
 
-static void prebufferModel(DynamicModel* model, LinearValueSmoother& param1, LinearValueSmoother& param2)
+static void prebufferModel(DynamicModel* model, const LinearValueSmoother& param1, const LinearValueSmoother& param2)
 {
+    LinearValueSmoother p1(param1);
+    LinearValueSmoother p2(param2);
+    p1.clearToTargetValue();
+    p2.clearToTargetValue();
     float out[2048];
 
     for (int remaining = model->warmup_samples; remaining > 0; remaining -= (int)ARRAY_SIZE(out))
     {
         std::fill(std::begin(out), std::end(out), 0.f);
-        applyModel(model, out, std::min(remaining, (int)ARRAY_SIZE(out)), param1, param2);
+        applyModel(model, out, std::min(remaining, (int)ARRAY_SIZE(out)), p1, p2);
     }
 }
 
